@@ -1,0 +1,20 @@
+.patient-card-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.patient-list-card {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-left: 6px solid var(--color-normal); border-radius: var(--radius-lg);
+  padding: var(--space-4); box-shadow: var(--shadow-sm);
+}
+.patient-list-card--warning { border-left-color: var(--color-warning); }
+.patient-list-card--high { border-left-color: var(--color-high); }
+.patient-list-card--critical { border-left-color: var(--color-danger); }
+.patient-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--color-primary-light); color: var(--color-primary-dark); font-weight: 700; font-size: var(--font-size-lg);
+}
+.patient-list-info { flex: 1 1 200px; min-width: 0; }
+.patient-list-name { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.patient-hn, .patient-abnormal { font-size: var(--font-size-sm); color: var(--color-text-muted); margin: 2px 0 0; }
+.patient-list-actions { display: flex; gap: var(--space-2); margin-left: auto; }
+@media (max-width: 520px) { .patient-list-actions { width: 100%; } .patient-list-actions .btn-primary { flex: 1; } }

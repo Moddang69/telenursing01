@@ -1,0 +1,19 @@
+.report-toolbar { margin-bottom: var(--space-4); }
+.report-sheet { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-5); }
+.report-head h2 { margin: 0 0 var(--space-2); }
+.report-sheet section { margin-top: var(--space-5); overflow-x: auto; }
+.report-sheet h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-base); }
+.report-sheet table { min-width: 460px; }
+.report-foot { margin-top: var(--space-5); font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+@media print {
+  html, body, #root { background: #fff !important; }
+  .side-nav, .bottom-nav, .app-header, .patient-context-banner, .skip-link, .no-print, .toast-stack { display: none !important; }
+  .app-shell { display: block; }
+  .app-shell-content { max-width: none; padding: 0; margin: 0; }
+  .report-sheet { border: none; box-shadow: none; padding: 0; color: #000; }
+  .report-sheet table { min-width: 0; font-size: 12px; }
+  .report-sheet th, .report-sheet td { padding: 4px 6px; color: #000; background: none; }
+  .report-sheet section { overflow: visible; break-inside: avoid; }
+  .status-badge { border: 1px solid #000 !important; background: none !important; color: #000 !important; }
+}

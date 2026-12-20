@@ -1,0 +1,15 @@
+.nurse-appointments-page { max-width: 880px; }
+.queue-day-section { margin-bottom: var(--space-6); }
+.queue-day-section h2 { font-size: var(--font-size-base); color: var(--color-primary-dark); margin-bottom: var(--space-3); }
+.queue-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.queue-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); box-shadow: var(--shadow-sm); }
+.queue-card-info p { font-size: var(--font-size-sm); color: var(--color-text-muted); margin: 4px 0 var(--space-2); }
+.queue-status-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); font-weight: 700; padding: 4px 12px; border-radius: var(--radius-pill); border: 1px solid currentColor; }
+.status-waiting { background: var(--color-warning-bg); color: var(--color-warning); }
+.status-available { background: var(--color-normal-bg); color: var(--color-normal); }
+.queue-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 520px) { .queue-card-actions { width: 100%; } .queue-card-actions > button { flex: 1 1 140px; } }
+.preconsult-list { list-style: none; padding: 0; font-size: var(--font-size-sm); display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.swipe-hint { font-size: var(--font-size-sm); color: var(--color-text-muted); margin: 0 0 var(--space-4); }
+.confirm-delete-note { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.queue-card-info .resched-box { margin-top: var(--space-3); }

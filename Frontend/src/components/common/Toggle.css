@@ -1,0 +1,25 @@
+.toggle {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 64px; min-height: var(--touch-target);
+  padding: 0; border: none; background: transparent; cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+.toggle-track {
+  position: relative; display: block; width: 52px; height: 30px;
+  border-radius: 15px; background: var(--color-border-strong);
+  transition: background var(--motion-base);
+}
+.toggle-thumb {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform var(--motion-base);
+}
+.toggle.is-on .toggle-track { background: var(--color-primary); }
+.toggle.is-on .toggle-thumb { transform: translateX(22px); }
+html[data-theme='dark'] .toggle.is-on .toggle-thumb { background: var(--color-on-primary); }
+.toggle:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* แถว: ข้อความอยู่ซ้าย สวิตช์อยู่ขวา */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch-target); }
+.toggle-row-label { font-weight: 600; flex: 1; min-width: 0; }

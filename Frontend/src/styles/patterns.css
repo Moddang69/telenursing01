@@ -1,0 +1,97 @@
+/* ==========================================================================
+   Layout patterns shared by all role dashboards:
+   greeting, dashboard grid, panels, quick actions, list rows, stat tiles.
+   ========================================================================== */
+
+/* Greeting */
+.greeting { margin-bottom: var(--space-5); }
+.greeting-title { font-size: var(--font-size-xl); margin: 0 0 var(--space-1); }
+.greeting-sub { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+/* Dashboard grid: always single column — blocks stack vertically on all screen sizes */
+.dash-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.dash-col { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.dash-split { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+
+/* Panel = titled card */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+  min-width: 0;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+.panel-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-size-lg); }
+.panel-title svg { color: var(--color-primary); flex-shrink: 0; }
+.panel-link {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px;
+  color: var(--color-primary-dark); font-weight: 700; font-size: var(--font-size-sm);
+  background: none; border: none; padding: 0 var(--space-2); cursor: pointer; text-decoration: none;
+}
+.panel-link:hover { text-decoration: underline; }
+
+/* Quick actions — large tiles, ≥ 48px, icon + label (never icon-only) */
+.quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.quick-action {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 104px; padding: var(--space-3);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm); font-weight: 700; text-align: center; line-height: 1.3;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background var(--motion-fast);
+}
+.quick-action:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+.quick-action-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--color-primary-light); color: var(--color-primary-dark);
+}
+
+/* List rows */
+.list-plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.list-row {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border);
+}
+.list-row:last-child { border-bottom: none; padding-bottom: 0; }
+.list-row:first-child { padding-top: 0; }
+.list-row-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: var(--radius-md);
+  background: var(--color-primary-light); color: var(--color-primary-dark);
+}
+.list-row-body { flex: 1; min-width: 0; }
+.list-row-title { margin: 0; font-weight: 700; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.list-row-sub { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.list-row.unread .list-row-title::after {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-left: var(--space-2);
+  border-radius: 50%; background: var(--color-primary); vertical-align: middle;
+}
+button.list-row {
+  width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--color-border);
+  color: inherit; font: inherit; cursor: pointer; min-height: var(--touch-target);
+}
+
+/* Stat tile (nurse / admin summaries) — always 2 columns */
+.stat-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-tile {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  padding: var(--space-4); box-shadow: var(--shadow-sm);
+}
+.stat-tile-label { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 600; }
+.stat-tile-value { margin: var(--space-1) 0 0; font-size: var(--font-size-2xl); font-weight: 700; color: var(--color-primary-dark); line-height: 1.2; }
+
+/* Profile & settings pages (patient / caregiver / nurse) — always single column */
+.profile-page { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.profile-section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: var(--space-5); margin: 0; min-width: 0; }
+.profile-section h2 { font-size: var(--font-size-lg); margin: 0 0 var(--space-3); color: var(--color-text); }
+.profile-section p { margin: 0 0 var(--space-2); }
+.profile-section .btn-secondary, .profile-section .btn-danger-outline { margin-top: var(--space-2); }
+
+.legal-notice { display: flex; gap: var(--space-2); align-items: flex-start; background: var(--color-info-bg); color: var(--color-info); border: 1px solid var(--color-info); border-radius: var(--radius-md); padding: var(--space-3); font-size: var(--font-size-sm); font-weight: 600; margin: var(--space-3) 0; }
+.legal-notice svg { flex-shrink: 0; margin-top: 2px; }

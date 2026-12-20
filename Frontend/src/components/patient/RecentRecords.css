@@ -1,0 +1,8 @@
+.recent-records { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.recent-records h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-base); margin: 0 0 var(--space-1); }
+.recent-row { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; justify-content: space-between; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.recent-row:last-child { border-bottom: none; }
+.recent-info { flex: 1 1 200px; min-width: 0; }
+.recent-info .list-row-sub { margin-bottom: var(--space-1); }
+.recent-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+@media (max-width: 520px) { .recent-actions { width: 100%; } .recent-actions > button { flex: 1; } }

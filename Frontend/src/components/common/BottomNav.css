@@ -1,0 +1,36 @@
+/* Mobile + tablet navigation; hidden on desktop where SideNav is shown */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 50;
+  display: flex;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -2px 12px rgba(23, 36, 30, 0.06);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-nav-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--bottom-nav-height);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-1);
+  text-decoration: none;
+  color: var(--color-text-muted);
+  text-align: center;
+  transition: color var(--motion-fast), background var(--motion-fast);
+}
+.bottom-nav-item:hover { background: var(--color-surface-muted); }
+.bottom-nav-item.active { color: var(--color-primary-dark); font-weight: 700; }
+.bottom-nav-item.active::before {
+  content: '';
+  position: absolute; top: 0; left: 25%; right: 25%;
+  height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--color-primary);
+}
+.bottom-nav-icon { display: inline-flex; line-height: 1; }
+.bottom-nav-label { font-size: var(--font-size-xs); line-height: 1.2; overflow-wrap: anywhere; }
+
+@media (min-width: 1024px) { .bottom-nav { display: none; } }

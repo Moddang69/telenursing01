@@ -1,0 +1,7 @@
+.confirm-dialog { outline: none; }
+.confirm-dialog--danger { border-top: 6px solid var(--color-danger); }
+.confirm-dialog--primary { border-top: 6px solid var(--color-primary); }
+.confirm-dialog-title { font-size: var(--font-size-lg); margin: 0 0 var(--space-3); }
+.confirm-dialog-body { color: var(--color-text); }
+.confirm-dialog-body p { margin: 0 0 var(--space-3); }
+.confirm-dialog-body label { display: block; margin-bottom: var(--space-1); }

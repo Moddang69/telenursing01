@@ -1,0 +1,7 @@
+.nurse-stats { margin-bottom: var(--space-5); }
+.stat-tile-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary-dark); margin-bottom: var(--space-2); }
+.stat-tile--warn .stat-tile-icon { background: var(--color-warning-bg); color: var(--color-warning); }
+.stat-tile--warn .stat-tile-value { color: var(--color-warning); }
+.stat-tile--critical .stat-tile-icon { background: var(--color-danger-bg); color: var(--color-danger); }
+.stat-tile--critical .stat-tile-value { color: var(--color-danger); }
+.nurse-grid { grid-template-columns: minmax(0, 1fr); }

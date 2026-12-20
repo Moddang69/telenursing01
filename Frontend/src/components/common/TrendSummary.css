@@ -1,0 +1,4 @@
+.trend-summary { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: start; background: var(--color-surface-muted); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); color: var(--color-text); }
+.trend-summary svg { color: var(--color-primary-dark); margin-top: 3px; }
+.trend-summary p { margin: 0; }
+.trend-summary small { grid-column: 2; color: var(--color-text-muted); font-size: var(--font-size-xs); }

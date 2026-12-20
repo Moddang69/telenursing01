@@ -1,0 +1,1 @@
+.audit-result-tag { background: var(--color-normal-bg); color: var(--color-normal); padding: 4px 12px; border-radius: var(--radius-pill); font-size: var(--font-size-xs); font-weight: 700; border: 1px solid currentColor; }

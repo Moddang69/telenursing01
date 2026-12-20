@@ -1,0 +1,11 @@
+/* Admin: top bar only appears where the sidebar is a drawer (< 1024px) */
+.admin-topbar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--header-height); padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+}
+.admin-topbar-title { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--color-primary-dark); }
+.admin-shell .app-shell-content { padding-bottom: var(--space-7); }
+@media (min-width: 1024px) { .admin-topbar { display: none; } }
+.admin-topbar-lang { margin-left: auto; }

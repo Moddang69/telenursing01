@@ -1,0 +1,7 @@
+.critical-card { background: var(--color-danger-bg); border: 2px solid var(--color-danger); border-radius: var(--radius-lg); padding: var(--space-5); margin-bottom: var(--space-5); }
+.critical-head { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--color-danger); }
+.critical-head svg { flex-shrink: 0; margin-top: 2px; }
+.critical-head h3 { margin: 0 0 var(--space-1); font-size: var(--font-size-lg); color: var(--color-danger); }
+.critical-head p { margin: 0; color: var(--color-text); }
+.critical-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.critical-actions > * { flex: 1 1 220px; }

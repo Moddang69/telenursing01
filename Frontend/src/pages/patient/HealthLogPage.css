@@ -1,0 +1,4 @@
+/* Tabs (.tab-bar / .tab-btn) live in styles/global.css */
+.health-log-page { display: block; }
+
+.report-link { margin-top: var(--space-5); }
