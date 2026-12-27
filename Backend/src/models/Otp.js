@@ -16,7 +16,8 @@ const otpSchema = new mongoose.Schema(
       required: true,
     },
     expiresAt: { type: Date, required: true },
-    resendCount: { type: Number, default: 0 }, // max 3 validate ที่ service layer
+    resendCount: { type: Number, default: 0 }, // max 5 validate ที่ service layer
+    lastSentAt: { type: Date, default: null }, // ใช้บังคับ resend cooldown ที่ service layer
     wrongAttempts: { type: Number, default: 0 }, // max 5 validate ที่ service layer
     verified: { type: Boolean, default: false },
   },

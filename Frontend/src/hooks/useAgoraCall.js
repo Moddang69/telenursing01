@@ -4,7 +4,7 @@ import { VIDEO_CALL_STATE as S } from '../constants/statuses.js';
 import videoCallService from '../services/videoCallService.js';
 
 // เวลารอสูงสุดก่อนแสดงตัวเลือก Contact/Reschedule
-const MAX_WAIT_SECONDS = 60;
+const MAX_WAIT_SECONDS = 5 * 60;
 
 const REPORTABLE = ['CONNECTED', 'RECONNECTING', 'DISCONNECTED'];
 
@@ -29,7 +29,9 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
   const [error, setError] = useState('');
   const [mediaWarning, setMediaWarning] = useState('');
   const [wasConnected, setWasConnected] = useState(false); // เคยเห็น/ได้ยินอีกฝั่งจริงแล้ว (= การปรึกษาเกิดขึ้นแล้ว)
-  const [leftEarly, setLeftEarly] = useState(false); // วางสายก่อนคู่สนทนาเข้า: นัดหมายยังไม่เสร็จสิ้น เข้าร่วมใหม่ได้
+  const [leftEarly, setLeftEarly] = useState(false); // ออกจากห้องแล้วแต่การปรึกษายังไม่สิ้นสุด เข้าร่วมใหม่ได้
+  const [leftAfterConnect, setLeftAfterConnect] = useState(false); // ออกจากห้องหลังเคยคุยกันแล้ว (รออีกฝั่งวางสาย)
+  const [peerHungUp, setPeerHungUp] = useState(false); // อีกฝั่งกดวางสายแล้ว
   const [sessionKey, setSessionKey] = useState(0); // เพิ่มค่า = เริ่มเข้าห้องใหม่ (rejoin)
 
   const localRef = useRef(null);
@@ -54,6 +56,7 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
     remoteCountRef.current = 0;
     everConnectedRef.current = false;
     setWasConnected(false);
+    setPeerHungUp(false);
 
     // aborted: ผู้ใช้กดวางสายระหว่างที่ยังเตรียมเข้าห้องอยู่ → หยุดขั้นตอนที่เหลือ (กันเข้าห้องหลังกดวางไปแล้ว)
     const ctx = { client: null, mic: null, cam: null, teardown: null, aborted: false };
@@ -85,7 +88,14 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
       if (REPORTABLE.includes(s)) videoCallService.sendConnectionState(appointmentId, s);
     };
 
-    const unsubscribeEnded = videoCallService.subscribeCallEnded(() => {
+    const isThisCall = (e) => !e?.appointmentId || String(e.appointmentId) === String(appointmentId);
+
+    const unsubscribePeer = videoCallService.subscribePeerHungUp((e) => {
+      if (isThisCall(e)) setPeerHungUp(true);
+    });
+
+    const unsubscribeEnded = videoCallService.subscribeCallEnded((e) => {
+      if (!isThisCall(e)) return;
       endedRef.current = true;
       setState(S.CALL_ENDED);
       teardown();
@@ -135,6 +145,7 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
 
         client.on('user-joined', () => {
           remoteCountRef.current += 1;
+          setPeerHungUp(false);
           setIfActive(S.CONNECTING);
         });
 
@@ -202,13 +213,15 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
     return () => {
       cancelled = true;
       unsubscribeEnded();
+      unsubscribePeer();
+      videoCallService.leaveRoom(appointmentId);
       teardown();
     };
   }, [appointmentId, sessionKey]);
 
   // วางสาย: ออกจากห้อง Agora แล้วแจ้ง Backend
-  //  - เคยเชื่อมต่อกับอีกฝั่งแล้ว → Backend ปิดนัดหมายเป็น "เสร็จสิ้น" + แจ้งอีกฝั่ง (state = CALL_ENDED)
-  //  - คู่สนทนายังไม่เข้า/ยังไม่เคยคุยกัน → แค่ออกจากห้อง นัดหมายยังไม่เสร็จสิ้น (leftEarly = true) เรียก rejoin() เพื่อเข้าใหม่ได้
+  //  - ทั้งสองฝั่งวางสายแล้ว (และเคยคุยกัน) → Backend ปิดนัดหมายเป็น "เสร็จสิ้น" (state = CALL_ENDED)
+  //  - กรณีอื่น → แค่ออกจากห้อง นัดหมายยังไม่เสร็จสิ้น (leftEarly = true) เรียก rejoin() เพื่อเข้าใหม่ได้
   // คืน { completed }
   const endCall = useCallback(async (consultationNote) => {
     const connected = everConnectedRef.current;
@@ -221,10 +234,13 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
     await ctxRef.current.teardown?.();
     const ack = await ackPromise;
 
-    // ไม่ได้ ack (socket หลุด) → ตัดสินจากที่ client รู้เอง
-    const completed = ack ? !!ack.completed : connected;
+    // ไม่ได้ ack (socket หลุด) → ถือว่ายังไม่สิ้นสุด ให้กลับเข้าห้องได้
+    const completed = !!ack?.completed;
     if (completed) setState(S.CALL_ENDED);
-    else setLeftEarly(true);
+    else {
+      setLeftAfterConnect(ack ? !!ack.waitingForPeer : connected);
+      setLeftEarly(true);
+    }
     return { completed };
   }, [appointmentId]);
 
@@ -269,6 +285,8 @@ export function useAgoraCall({ appointmentId, onRejoin }) {
     mediaWarning,
     wasConnected,
     leftEarly,
+    leftAfterConnect,
+    peerHungUp,
     rejoin,
     localRef,
     remoteRef,

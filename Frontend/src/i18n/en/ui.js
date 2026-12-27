@@ -1195,6 +1195,26 @@ const UI = {
  "{0} สัปดาห์": "{0} week(s)",
  "ระบุชื่อยาที่แพ้ หรือ 'ไม่มี'": "Enter the drugs you are allergic to, or 'None'",
  "{0} น.": "{0}",
- "เพิ่มโดยพยาบาล": "Added by nurse", "เพิ่มโดยผู้ดูแล": "Added by caregiver", "เพิ่มโดยผู้ป่วย": "Added by patient"
+ "เพิ่มโดยพยาบาล": "Added by nurse", "เพิ่มโดยผู้ดูแล": "Added by caregiver", "เพิ่มโดยผู้ป่วย": "Added by patient",
+ "เวลาคงเหลือ": "Time left",
+ "เหลือเวลา 5 นาทีสุดท้าย กรุณาเริ่มสรุปประเด็นสำคัญ": "Last 5 minutes. Please start summarizing the key points.",
+ "เหลือเวลา 5 นาทีสุดท้ายของการปรึกษา": "Last 5 minutes of the consultation",
+ "ขยายเวลาครบแล้ว กรุณาสรุปและจบการปรึกษา": "No extensions left. Please wrap up and end the consultation.",
+ "ครบเวลาการปรึกษาแล้ว": "Consultation time is up",
+ "ขยายเวลา +{0} นาที (เหลือ {1} ครั้ง)": "Extend +{0} min ({1} left)",
+ "ไม่สามารถขยายเวลาได้ กรุณาลองใหม่": "Could not extend the call. Please try again.",
+ "เลยเวลานัดหรือเริ่มขั้นตอนนัดแล้ว จึงขอเลื่อนในระบบไม่ได้ กรุณาติดต่อพยาบาล": "The appointment time has passed or it has already started, so it can't be rescheduled here. Please contact your nurse.",
+ "ไปหน้าหลักเพื่อขอเลื่อนนัด": "Go to Home to request a reschedule",
+ "ถัดไป: เข้าห้องรอ": "Next: enter the waiting room",
+ "การปรึกษาจะสิ้นสุดเมื่อทั้งสองฝั่งกดวางสาย ท่านยังกลับเข้าห้องได้": "The consultation ends when both sides hang up. You can still rejoin.",
+ "พยาบาลวางสายแล้ว ท่านสามารถจบการปรึกษา หรือรอพยาบาลกลับเข้าห้อง": "The nurse has hung up. You can end the consultation or wait for the nurse to rejoin.",
+ "การปรึกษาสิ้นสุดแล้ว": "The consultation has ended",
+ "บันทึกการปรึกษา แล้วกด “จบการปรึกษา” หรือรอผู้ป่วยกลับเข้าห้อง": "Write your notes, then press “End consultation” or wait for the patient to rejoin.",
+ "ปิดการปรึกษา": "Close consultation",
+ "ยืนยันปิดการปรึกษา": "Confirm close",
+ "ใช้เมื่อผู้ป่วยไม่กลับเข้าห้อง นัดหมายจะเป็น “เสร็จสิ้น” และกลับเข้าห้องไม่ได้อีก": "Use this when the patient does not return. The appointment will be marked completed and the room cannot be rejoined.",
+ "มีการปรึกษาที่ยังไม่ปิด และเลยเวลาเข้าห้องแล้ว": "There is an unclosed consultation and the join window has passed",
+ "เปิดบันทึกการปรึกษา": "Open consultation notes",
+ "ปิดการปรึกษาไม่สำเร็จ กรุณาลองใหม่": "Could not close the consultation. Please try again."
 };
 export default UI;

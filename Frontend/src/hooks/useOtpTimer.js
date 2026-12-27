@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 
 const OTP_LIFETIME_SECONDS = 180; // 3 minutes
 const RESEND_COOLDOWN_SECONDS = 30;
-const MAX_RESEND_COUNT = 5; // CONFIGURABLE: mock limit
+const MAX_RESEND_COUNT = 5; // ส่งซ้ำได้สูงสุด (ไม่นับการส่งครั้งแรก) — ต้องตรงกับ MAX_RESEND ใน Backend otp.service.js
 const MAX_WRONG_ATTEMPTS = 5; // CONFIGURABLE: mock limit
 
 export function useOtpTimer() {
@@ -41,12 +41,18 @@ export function useOtpTimer() {
     }, 1000);
   }, []);
 
-  const registerSend = useCallback(() => {
-    setResendCount((c) => c + 1);
+  // เริ่มจับเวลาของรหัสที่เพิ่งส่ง (ใช้กับการส่งครั้งแรก — ไม่นับเป็นการส่งซ้ำ)
+  const startTimers = useCallback(() => {
     setWrongAttempts(0);
     startExpiryTimer();
     startCooldown();
   }, [startExpiryTimer, startCooldown]);
+
+  // เรียกหลังส่งรหัสซ้ำสำเร็จ
+  const registerSend = useCallback(() => {
+    setResendCount((c) => c + 1);
+    startTimers();
+  }, [startTimers]);
 
   const registerWrongAttempt = useCallback(() => {
     setWrongAttempts((a) => a + 1);
@@ -68,6 +74,7 @@ export function useOtpTimer() {
     resendLimitReached: resendCount >= MAX_RESEND_COUNT,
     wrongAttempts,
     attemptsLimitReached: wrongAttempts >= MAX_WRONG_ATTEMPTS,
+    startTimers,
     registerSend,
     registerWrongAttempt,
   };

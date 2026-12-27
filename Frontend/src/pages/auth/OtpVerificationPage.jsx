@@ -28,7 +28,7 @@ export default function OtpVerificationPage() {
   const otpTimer = useOtpTimer();
 
   React.useEffect(() => {
-    otpTimer.registerSend();
+    otpTimer.startTimers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -200,6 +200,14 @@ const BACKEND = {
  "พยาบาลแก้ไขรายการยา": "Your nurse edited a medication",
  "พยาบาลหยุดใช้ยา": "Your nurse stopped a medication",
  "พยาบาลเปิดใช้ยาอีกครั้ง": "Your nurse resumed a medication",
- "พยาบาลไม่สามารถลบรายการยาได้ หากไม่ใช้แล้วให้เลือก \"หยุดใช้\"": "Nurses cannot delete a medication. If it is no longer used, choose \"Stop\" instead."
+ "พยาบาลไม่สามารถลบรายการยาได้ หากไม่ใช้แล้วให้เลือก \"หยุดใช้\"": "Nurses cannot delete a medication. If it is no longer used, choose \"Stop\" instead.",
+ "กรุณารออีก {0} วินาที ก่อนขอ OTP ใหม่": "Please wait {0} seconds before requesting a new OTP",
+ "คุณไม่มีสิทธิ์ขยายเวลาการปรึกษานี้": "You do not have permission to extend this consultation",
+ "การปรึกษายังไม่เริ่มหรือจบไปแล้ว": "The consultation has not started or has already ended",
+ "ขยายเวลาครบจำนวนครั้งที่กำหนดแล้ว": "The extension limit has been reached",
+ "ขยายเวลาได้เมื่อครบเวลาแล้วเท่านั้น": "You can extend only after the time is up",
+ "นัดหมายนี้ถูกยกเลิกหรือเปลี่ยนแปลงแล้ว": "This appointment has been cancelled or changed",
+ "ยังไม่เคยเริ่มการปรึกษา จึงปิดการปรึกษาไม่ได้": "The consultation never started, so it cannot be closed",
+ "ผู้ป่วยยังอยู่ในห้อง จึงยังปิดการปรึกษาไม่ได้": "The patient is still in the room, so the consultation cannot be closed yet"
 };
 export default BACKEND;

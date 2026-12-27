@@ -7,7 +7,7 @@ import './RescheduleRequest.css';
 
 /**
  * RescheduleRequest — ผู้ป่วยขอเลื่อนนัด (ระบบไม่เลื่อนให้อัตโนมัติ: แจ้งพยาบาลแล้วพยาบาลนัดใหม่เอง)
- * แสดงเฉพาะนัดที่ยังเป็น SCHEDULED; รอตอบรับ → ถอนคำขอได้
+ * แสดงเฉพาะนัดที่ยังเป็น SCHEDULED; ส่งคำขอใหม่ได้ก่อนถึง dueDateTime เท่านั้น; รอตอบรับ → ถอนคำขอได้
  */
 export default function RescheduleRequest({ appointment, patientId, onChanged }) {
   const { showToast } = useNotification();
@@ -45,9 +45,11 @@ export default function RescheduleRequest({ appointment, patientId, onChanged })
           <CheckCircle2 size={18} aria-hidden="true" /> พยาบาลรับทราบคำขอเลื่อนนัดแล้ว{rr.handledNote ? ` — ${rr.handledNote}` : ''}
         </p>
       )}
-      <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
-        <CalendarClock size={20} aria-hidden="true" />ขอเลื่อนนัด
-      </button>
+      {new Date(appointment.dueDateTime).getTime() > Date.now() && (
+        <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
+          <CalendarClock size={20} aria-hidden="true" />ขอเลื่อนนัด
+        </button>
+      )}
 
       {open && (
         <ConfirmDialog

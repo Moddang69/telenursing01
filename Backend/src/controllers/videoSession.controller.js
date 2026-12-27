@@ -30,6 +30,8 @@ export const createOrGetVideoSession = asyncHandler(async (req, res) => {
     session.state = 'WAITING_FOR_NURSE';
     session.endedAt = null;
     session.connectedAt = null;
+    session.extensionCount = 0;
+    session.extendedEndsAt = null;
     await session.save();
   }
 

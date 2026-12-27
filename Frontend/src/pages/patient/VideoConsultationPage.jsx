@@ -6,6 +6,7 @@ import { useChatUnread } from '../../hooks/useChatUnread.js';
 import { VIDEO_CALL_STATE } from '../../constants/statuses.js';
 import ChatPanel from '../../components/common/ChatPanel.jsx';
 import VideoStage from '../../components/video/VideoStage.jsx';
+import CallTimer from '../../components/video/CallTimer.jsx';
 import {
   CameraIcon,
   CameraOffIcon,
@@ -32,7 +33,8 @@ export default function VideoConsultationPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [showChat, setShowChat] = useState(false);
-  const [appointmentId, setAppointmentId] = useState(null);
+  const [appointment, setAppointment] = useState(null);
+  const appointmentId = appointment?.id || null;
   const [lookupDone, setLookupDone] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [ending, setEnding] = useState(false);
@@ -42,7 +44,7 @@ export default function VideoConsultationPage() {
   useEffect(() => {
     videoCallService
       .findJoinableAppointment()
-      .then((apt) => setAppointmentId(apt?.id || null))
+      .then((apt) => setAppointment(apt))
       .catch((e) => setLookupError(e?.message || 'ไม่สามารถตรวจสอบนัดหมายได้'))
       .finally(() => setLookupDone(true));
   }, []);
@@ -109,6 +111,13 @@ export default function VideoConsultationPage() {
   }
 
   const showWaiting = call.state === VIDEO_CALL_STATE.WAITING_FOR_NURSE;
+
+  // ขอเลื่อนนัดได้เฉพาะสถานะ SCHEDULED และก่อนถึง dueDateTime (กฎเดียวกับ Backend)
+  const reschedulePending = appointment?.rescheduleRequest?.status === 'PENDING';
+  const canRequestReschedule =
+    appointment?.status === 'SCHEDULED' &&
+    !reschedulePending &&
+    new Date(appointment.dueDateTime).getTime() > Date.now();
 
   // ปุ่มควบคุมวิดีโอคอล - ใช้ทั้งโหมดปกติและโหมดเต็มจอ
   const videoControls = (
@@ -178,8 +187,13 @@ export default function VideoConsultationPage() {
                     <button className="btn-secondary" onClick={() => setShowChat(true)}>
                       ติดต่อพยาบาล
                     </button>
+                    {reschedulePending ? (
+                      <p>ส่งคำขอเลื่อนนัดแล้ว — รอพยาบาลตอบรับ</p>
+                    ) : !canRequestReschedule && (
+                      <p>เลยเวลานัดหรือเริ่มขั้นตอนนัดแล้ว จึงขอเลื่อนในระบบไม่ได้ กรุณาติดต่อพยาบาล</p>
+                    )}
                     <button className="btn-secondary" onClick={() => navigate('/patient/home')}>
-                      ขอเลื่อนนัดหมาย
+                      {canRequestReschedule ? 'ไปหน้าหลักเพื่อขอเลื่อนนัด' : 'กลับสู่หน้าหลัก'}
                     </button>
                   </div>
                 )}
@@ -189,6 +203,8 @@ export default function VideoConsultationPage() {
         )}
 
         {call.mediaWarning && <div className="agora-warning">{call.mediaWarning}</div>}
+
+        <CallTimer appointmentId={appointmentId} role="patient" active connected={call.wasConnected} />
       </VideoStage>
 
       {showChat && !isFullscreen && <div className="video-chat-overlay">{chatPanel}</div>}

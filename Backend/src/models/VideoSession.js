@@ -40,6 +40,13 @@ const videoSessionSchema = new mongoose.Schema(
     // เวลาที่ 2 ฝั่งเชื่อมต่อกันได้จริงครั้งแรก — ใช้แยก "คุยกันแล้ว" (จบ = COMPLETED) ออกจาก "คู่สนทนาไม่เข้า แล้วกดวาง" (ยังเข้าใหม่ได้)
     connectedAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },
+    // เวลาที่แต่ละฝั่งกดวางสาย — ครบทั้งคู่จึงจบการปรึกษา (ดู services/videoSessionEnd.service.js)
+    patientHungUpAt: { type: Date, default: null },
+    nurseHungUpAt: { type: Date, default: null },
+    closedByNurseAt: { type: Date, default: null }, // พยาบาลปิดการปรึกษาเองเพราะผู้ป่วยไม่กลับมา
+    // การขยายเวลาคอลโดยพยาบาล (ดู constants/videoCall.js)
+    extensionCount: { type: Number, default: 0 },
+    extendedEndsAt: { type: Date, default: null },
     consultationNote: { type: String, default: null },
     // CONFIGURABLE — ค่า default สำหรับ Prototype เท่านั้น ต้องตรวจสอบนโยบายจริงก่อนใช้งานจริง
     recordingPolicy: {

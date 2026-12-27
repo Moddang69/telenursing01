@@ -9,6 +9,8 @@ import { VIDEO_CALL_STATE } from '../../constants/statuses.js';
 import { mapsUrl } from '../../utils/geolocation.js';
 import ChatPanel from '../../components/common/ChatPanel.jsx';
 import VideoStage from '../../components/video/VideoStage.jsx';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import CallTimer from '../../components/video/CallTimer.jsx';
 import {
   CameraIcon,
   CameraOffIcon,
@@ -80,7 +82,37 @@ export default function NurseVideoConsultationPage() {
       .finally(() => setLookupDone(true));
   }, [patientId]);
 
+  // กลับเข้าห้องอีกครั้ง → เติมบันทึกที่เคยบันทึกไว้
+  // ไม่มีนัดที่เข้าห้องได้แล้ว → หานัดที่คุยกันแล้วแต่ยังค้างอยู่ เพื่อให้ปิดได้
+  const [unclosedId, setUnclosedId] = useState(null);
+  const [hadConsult, setHadConsult] = useState(false); // เซิร์ฟเวอร์บันทึกว่าเคยคุยกันแล้ว
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState('');
+
+  useEffect(() => {
+    if (!lookupDone || appointmentId) return;
+    videoCallService
+      .findUnclosedAppointment(patientId)
+      .then((apt) => setUnclosedId(apt?.id || null))
+      .catch(() => {});
+  }, [lookupDone, appointmentId, patientId]);
+
+  const closableId = appointmentId || unclosedId;
+
+  useEffect(() => {
+    if (!closableId) return;
+    videoCallService
+      .getSession(closableId)
+      .then((session) => {
+        setNote((current) => current || session?.consultationNote || '');
+        setHadConsult(!!session?.connectedAt && session.state !== 'CALL_ENDED');
+      })
+      .catch(() => {}); // ยังไม่มี session = ยังไม่มีบันทึก
+  }, [closableId]);
+
   const call = useAgoraCall({ appointmentId });
+  const consultStarted = call.wasConnected || call.peerHungUp;
   const chatUnread = useChatUnread({ patientId, userId: user?.id, onChatPage: panel === 'chat' });
 
   const remoteEnded = call.state === VIDEO_CALL_STATE.CALL_ENDED && !finishing;
@@ -88,19 +120,65 @@ export default function NurseVideoConsultationPage() {
 
   // ผู้ป่วยวางสายหลังคุยกันแล้ว → เปิดแผงบันทึกการปรึกษาให้อัตโนมัติ เพื่อให้พยาบาลบันทึกก่อนออก
   useEffect(() => {
-    if (remoteEnded) setPanel('info');
-  }, [remoteEnded]);
+    if (remoteEnded || call.peerHungUp) setPanel('info');
+  }, [remoteEnded, call.peerHungUp]);
+
+  // ปิดการปรึกษาเองได้เมื่อเคยคุยกันแล้ว และตอนนี้ผู้ป่วยไม่อยู่ในสาย
+  const patientAway =
+    call.peerHungUp ||
+    call.leftEarly ||
+    [VIDEO_CALL_STATE.WAITING_FOR_NURSE, VIDEO_CALL_STATE.DISCONNECTED].includes(call.state);
+  const canClose =
+    !!closableId && (call.wasConnected || call.peerHungUp || call.leftAfterConnect || hadConsult) && patientAway;
+
+  const askClose = () => {
+    setCloseError('');
+    document.exitFullscreen?.().catch(() => {}); // กล่องยืนยันอยู่นอกกรอบวิดีโอ
+    setConfirmClose(true);
+  };
+
+  const handleCloseConsultation = async () => {
+    setClosing(true);
+    setFinishing(true);
+    const res = await videoCallService.closeConsultation(closableId, note || undefined);
+    if (res?.ok) {
+      navigate(`/nurse/patients/${patientId}`);
+      return;
+    }
+    setCloseError(res?.message || 'ปิดการปรึกษาไม่สำเร็จ กรุณาลองใหม่');
+    setFinishing(false);
+    setClosing(false);
+    setConfirmClose(false);
+  };
+
+  const closeControls = canClose && (
+    <>
+      <button type="button" className="btn-secondary" onClick={askClose} disabled={closing}>
+        ปิดการปรึกษา
+      </button>
+      {closeError && <p className="call-error-text" role="alert">{closeError}</p>}
+    </>
+  );
+
+  const closeDialog = confirmClose && (
+    <ConfirmDialog
+      title="ปิดการปรึกษา" tone="danger" confirmLabel="ยืนยันปิดการปรึกษา" busy={closing}
+      onCancel={() => setConfirmClose(false)} onConfirm={handleCloseConsultation}
+    >
+      <p>ใช้เมื่อผู้ป่วยไม่กลับเข้าห้อง นัดหมายจะเป็น “เสร็จสิ้น” และกลับเข้าห้องไม่ได้อีก</p>
+    </ConfirmDialog>
+  );
 
   const togglePanel = (name) => setPanel((p) => (p === name ? null : name));
 
   // พยาบาลกดปุ่มวางสาย
-  //  - คุยกันแล้ว: บันทึก Note ลง Backend → แจ้งผู้ป่วยให้วางสาย → กลับหน้าผู้ป่วย (นัดหมายเป็น "เสร็จสิ้น")
+  //  - คุยกันแล้ว: บันทึก Note ลง Backend → กลับหน้าผู้ป่วย (นัดหมาย "เสร็จสิ้น" เมื่อผู้ป่วยวางสายด้วย)
   //  - ผู้ป่วยยังไม่เข้า/ยังไม่เคยคุยกัน: แค่ออกจากห้อง นัดหมายยังไม่เสร็จสิ้น และเข้าร่วมใหม่ได้
   const handleEndCall = async () => {
-    if (!call.wasConnected) {
+    if (!consultStarted) {
       setLeaving(true);
       try {
-        await call.endCall();
+        await call.endCall(note || undefined);
       } finally {
         setLeaving(false);
       }
@@ -114,7 +192,7 @@ export default function NurseVideoConsultationPage() {
     navigate(`/nurse/patients/${patientId}`);
   };
 
-  // ผู้ป่วยวางสายก่อน: ยังต้องให้พยาบาลบันทึก Note ได้ก่อนออกจากหน้า
+  // การปรึกษาสิ้นสุดแล้ว: ยังต้องให้พยาบาลบันทึก Note ได้ก่อนออกจากหน้า
   const handleSaveAndLeave = async () => {
     setFinishing(true);
     if (appointmentId) {
@@ -124,17 +202,23 @@ export default function NurseVideoConsultationPage() {
   };
 
   // วางสายก่อนผู้ป่วยเข้า: นัดหมายยังไม่เสร็จสิ้น เข้าร่วมใหม่ได้
-  if (call.leftEarly) {
+  if (call.leftEarly && call.state !== VIDEO_CALL_STATE.CALL_ENDED) {
     return (
       <div className="nurse-video-left">
         <h1>ออกจากห้องวิดีโอคอลแล้ว</h1>
-        <p>ยังไม่ได้เริ่มการปรึกษากับผู้ป่วย (ผู้ป่วยยังไม่ได้เข้าร่วม) นัดหมายยังไม่เสร็จสิ้น ท่านสามารถเข้าร่วมวิดีโอคอลใหม่ได้</p>
+        <p>
+          {call.leftAfterConnect
+            ? 'การปรึกษาจะสิ้นสุดเมื่อทั้งสองฝั่งกดวางสาย ท่านยังกลับเข้าห้องได้'
+            : 'ยังไม่ได้เริ่มการปรึกษากับผู้ป่วย (ผู้ป่วยยังไม่ได้เข้าร่วม) นัดหมายยังไม่เสร็จสิ้น ท่านสามารถเข้าร่วมวิดีโอคอลใหม่ได้'}
+        </p>
         <button className="btn-primary btn-large" onClick={call.rejoin}>
           <Video size={20} aria-hidden="true" /> เข้าร่วมวิดีโอคอลอีกครั้ง
         </button>
         <button className="btn-secondary" onClick={() => navigate(`/nurse/patients/${patientId}`)}>
           กลับหน้าผู้ป่วย
         </button>
+        {closeControls}
+        {closeDialog}
       </div>
     );
   }
@@ -252,7 +336,7 @@ export default function NurseVideoConsultationPage() {
       </button>
       <button className="control-btn danger" onClick={handleEndCall} disabled={finishing || leaving}>
         <PhoneOffIcon size={24} />
-        <span className="control-btn-text">{call.wasConnected ? 'จบการปรึกษา' : 'ออกจากห้อง'}</span>
+        <span className="control-btn-text">{consultStarted ? 'จบการปรึกษา' : 'ออกจากห้อง'}</span>
       </button>
     </>
   );
@@ -266,7 +350,17 @@ export default function NurseVideoConsultationPage() {
         </div>
 
         <VideoStage call={call} remoteLabel={patient?.name || 'ผู้ป่วย'} controls={videoControls} panel={panelContent} onFullscreenChange={setIsFullscreen}>
-          {lookupDone && !appointmentId ? (
+          {lookupDone && !appointmentId && unclosedId ? (
+            <div className="agora-overlay">
+              <div>
+                <p className="call-error-text">มีการปรึกษาที่ยังไม่ปิด และเลยเวลาเข้าห้องแล้ว</p>
+                <button type="button" className="btn-secondary" onClick={() => setPanel('info')}>
+                  เปิดบันทึกการปรึกษา
+                </button>
+                {closeControls}
+              </div>
+            </div>
+          ) : lookupDone && !appointmentId ? (
             <div className="agora-overlay">
               <p className="call-error-text"><AlertTriangle size={18} aria-hidden="true" /> ไม่พบนัดหมายของผู้ป่วยรายนี้ที่เข้าห้องได้ตอนนี้ กรุณาสร้างนัดหมายก่อนเริ่มวิดีโอคอล</p>
             </div>
@@ -277,11 +371,22 @@ export default function NurseVideoConsultationPage() {
           ) : remoteEnded ? (
             <div className="agora-overlay">
               <div>
-                <p>ผู้ป่วยวางสายแล้ว</p>
+                <p>การปรึกษาสิ้นสุดแล้ว</p>
                 <p className="video-mock-note">บันทึกการปรึกษาในแผงที่เปิดอยู่ แล้วกด “บันทึกและกลับ”</p>
                 <button className="btn-primary" onClick={handleSaveAndLeave}>
                   บันทึกและกลับ
                 </button>
+              </div>
+            </div>
+          ) : call.peerHungUp ? (
+            <div className="agora-overlay">
+              <div>
+                <p>ผู้ป่วยวางสายแล้ว</p>
+                <p className="video-mock-note">บันทึกการปรึกษา แล้วกด “จบการปรึกษา” หรือรอผู้ป่วยกลับเข้าห้อง</p>
+                <button className="btn-primary" onClick={handleEndCall} disabled={finishing}>
+                  จบการปรึกษา
+                </button>
+                {closeControls}
               </div>
             </div>
           ) : (
@@ -289,16 +394,26 @@ export default function NurseVideoConsultationPage() {
               <div className="agora-overlay">
                 <div>
                   <p>กำลังรอผู้ป่วยเข้าร่วม... ({call.waitSeconds} วินาที)</p>
+                  {closeControls}
                 </div>
               </div>
             )
           )}
 
           {call.mediaWarning && <div className="agora-warning">{call.mediaWarning}</div>}
+
+          <CallTimer
+            appointmentId={appointmentId}
+            role="nurse"
+            active={call.state !== VIDEO_CALL_STATE.CALL_ENDED}
+            connected={call.wasConnected}
+          />
         </VideoStage>
 
         <div className="video-controls">
           {videoControls}
+          {/* สถานะ "การเชื่อมต่อขาดหาย" ไม่มี overlay จึงวางปุ่มไว้กับแถบควบคุม */}
+          {call.state === VIDEO_CALL_STATE.DISCONNECTED && !call.peerHungUp && closeControls}
         </div>
       </div>
 
@@ -308,6 +423,8 @@ export default function NurseVideoConsultationPage() {
           {panelContent}
         </aside>
       )}
+
+      {closeDialog}
     </div>
   );
 }
