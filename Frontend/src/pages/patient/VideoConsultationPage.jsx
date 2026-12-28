@@ -16,8 +16,9 @@ import {
   PhoneOffIcon,
 } from '../../components/video/VideoIcons.jsx';
 import videoCallService from '../../services/videoCallService.js';
+import satisfactionService from '../../services/satisfactionService.js';
 import './VideoConsultationPage.css';
-import { Video, AlertTriangle, X, MessageCircle } from 'lucide-react';
+import { Video, AlertTriangle, X, MessageCircle, Star, Send, CheckCircle } from 'lucide-react';
 
 const stateLabel = {
   WAITING_FOR_NURSE: 'กำลังรอพยาบาล...',
@@ -40,6 +41,53 @@ export default function VideoConsultationPage() {
   const [ending, setEnding] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false); // แชทต้องวาดภายในกรอบเต็มจอ จึงจะมองเห็นตอนเต็มจอ
 
+  // Review/rating state
+  const [showReview, setShowReview] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewHover, setReviewHover] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewTags, setReviewTags] = useState([]);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+
+  const ratingLabels = {
+    1: 'ควรปรับปรุงอย่างยิ่ง',
+    2: 'ควรปรับปรุง',
+    3: 'พอใช้',
+    4: 'ดี',
+    5: 'ดีมาก',
+  };
+
+  const lowRatingTags = ['ภาพ/เสียงไม่ชัด', 'รอนาน', 'สื่อสารไม่เข้าใจ'];
+
+  const toggleReviewTag = (tag) => {
+    setReviewTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const submitReview = async () => {
+    if (!appointmentId) return;
+    setReviewSubmitting(true);
+    setReviewError('');
+    try {
+      const fullComment = reviewTags.length > 0
+        ? (reviewComment ? `${reviewComment}\n(${reviewTags.join(', ')})` : reviewTags.join(', '))
+        : reviewComment;
+      await satisfactionService.submitRating(appointmentId, reviewRating, fullComment);
+      setReviewSubmitted(true);
+    } catch (err) {
+      setReviewError(err.response?.data?.message || 'เกิดข้อผิดพลาดในการส่งคะแนน');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  const skipReview = () => {
+    setShowReview(false);
+  };
+
   // หานัดหมายที่เข้าห้องได้ตอนนี้ (กฎเดียวกับฝั่งพยาบาล → ได้ห้อง Agora เดียวกัน)
   useEffect(() => {
     videoCallService
@@ -51,6 +99,13 @@ export default function VideoConsultationPage() {
 
   const call = useAgoraCall({ appointmentId });
   const chatUnread = useChatUnread({ patientId: user?.roleRefId, userId: user?.id, onChatPage: showChat });
+
+  // Auto-show review form when call ends
+  useEffect(() => {
+    if (call.state === VIDEO_CALL_STATE.CALL_ENDED && !reviewSubmitted) {
+      setShowReview(true);
+    }
+  }, [call.state, reviewSubmitted]);
 
   const handleEndCall = async () => {
     setEnding(true);
@@ -99,6 +154,104 @@ export default function VideoConsultationPage() {
   }
 
   if (call.state === VIDEO_CALL_STATE.CALL_ENDED) {
+    if (reviewSubmitted) {
+      return (
+        <div className="state-page">
+          <div className="review-success-box">
+            <CheckCircle size={64} className="review-success-icon" />
+            <h1>ขอบคุณสำหรับคะแนนของคุณ!</h1>
+            <p>ความคิดเห็นของคุณมีค่าต่อการปรับปรุงบริการของเรา</p>
+            <button className="btn-primary btn-large" onClick={() => navigate('/patient/home')}>
+              กลับสู่หน้าหลัก
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (showReview) {
+      return (
+        <div className="state-page">
+          <div className="review-container">
+            <button className="review-close-btn" onClick={skipReview} aria-label="ปิด">
+              <X size={24} />
+            </button>
+            <h1>ให้คะแนนความพึงพอใจ</h1>
+            <p className="review-subtitle">กรุณาให้คะแนนการให้บริการของพยาบาล</p>
+
+            {reviewError && <div className="review-error">{reviewError}</div>}
+
+            <div className="review-rating-section">
+              <label>คะแนนความพึงพอใจ</label>
+              <div className="review-star-rating">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    size={48}
+                    className={`review-star ${star <= (reviewHover || reviewRating) ? 'filled' : ''}`}
+                    onMouseEnter={() => setReviewHover(star)}
+                    onMouseLeave={() => setReviewHover(0)}
+                    onClick={() => setReviewRating(star)}
+                  />
+                ))}
+              </div>
+              {reviewRating > 0 && (
+                <div className="review-rating-label">{ratingLabels[reviewRating]}</div>
+              )}
+            </div>
+
+            {reviewRating > 0 && reviewRating <= 3 && (
+              <div className="review-tags-section">
+                <label>ปัญหาที่พบ (เลือกได้มากกว่า 1 ข้อ)</label>
+                <div className="review-tags">
+                  {lowRatingTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={`review-tag ${reviewTags.includes(tag) ? 'selected' : ''}`}
+                      onClick={() => toggleReviewTag(tag)}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="review-comment-section">
+              <label>แสดงความคิดเห็น (ไม่บังคับ)</label>
+              <textarea
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="แชร์ประสบการณ์ของคุณกับเรา..."
+                rows={4}
+                maxLength={500}
+              />
+              <div className="review-char-count">{reviewComment.length}/500</div>
+            </div>
+
+            <div className="review-button-group">
+              <button
+                className="btn-secondary"
+                onClick={skipReview}
+                disabled={reviewSubmitting}
+              >
+                ข้าม
+              </button>
+              <button
+                className="btn-primary"
+                onClick={submitReview}
+                disabled={reviewSubmitting || reviewRating === 0}
+              >
+                <Send size={18} />
+                {reviewSubmitting ? 'กำลังส่ง...' : 'ส่งคะแนน'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="state-page">
         <h1>สิ้นสุดการปรึกษาแล้ว</h1>
