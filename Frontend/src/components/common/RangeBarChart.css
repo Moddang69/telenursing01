@@ -1,0 +1,35 @@
+/* กราฟแท่งลอย — มินิมอล: เส้นกริดบางประ, แท่งมุมมน, ไม่มีเงา/ไล่สี */
+.rbc-wrap { position: relative; width: 100%; }
+.rbc-svg { display: block; max-width: 100%; overflow: visible; }
+.rbc-grid { stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 2 4; }
+.rbc-axis { stroke: var(--color-border-strong); stroke-width: 1; }
+.rbc-ref { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 5 4; opacity: 0.55; }
+.rbc-ref-label { font-size: 11px; fill: var(--color-text-muted); font-weight: 600; }
+.rbc-tick, .rbc-xlabel { font-size: 11px; fill: var(--color-text-muted); font-weight: 600; }
+.rbc-xtime { font-size: 10px; font-weight: 500; opacity: 0.85; }
+.rbc-unit { font-size: 11px; fill: var(--color-text-muted); font-weight: 700; }
+
+.rbc-hit { fill: transparent; cursor: pointer; }
+.rbc-bar { cursor: pointer; transition: opacity var(--motion-fast); outline: none; }
+.rbc-bar:hover { opacity: 0.85; }
+.rbc-bar.is-active, .rbc-bar:focus-visible { stroke: var(--color-text); stroke-width: 2; }
+.rbc-bar--normal { fill: var(--chart-normal); background: var(--chart-normal); }
+.rbc-bar--warning { fill: var(--chart-warning); background: var(--chart-warning); }
+.rbc-bar--high { fill: var(--chart-high); background: var(--chart-high); }
+.rbc-bar--critical { fill: var(--chart-critical); background: var(--chart-critical); }
+
+.rbc-tooltip {
+  position: absolute; z-index: 5; transform: translate(-50%, -100%);
+  width: max-content; min-width: 150px; max-width: 240px; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); color: var(--color-text);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  font-size: var(--font-size-sm); line-height: 1.4; pointer-events: none;
+}
+.rbc-tooltip.below { transform: translate(-50%, 0); }
+.rbc-tooltip strong { display: block; font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 700; margin-bottom: 2px; }
+.rbc-tip-line { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+
+.rbc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; fill: none; }
+.rbc-legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; padding: 0; font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 600; }
+.rbc-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.rbc-note { margin: var(--space-2) 0 0; font-size: var(--font-size-xs); color: var(--color-text-muted); }

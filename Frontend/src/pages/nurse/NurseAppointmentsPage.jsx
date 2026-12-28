@@ -132,8 +132,6 @@ export default function NurseAppointmentsPage() {
                           <strong>{apt.patientName}</strong>
                           <p>HN: {apt.hn} · เวลา {apt.time} น.</p>
                           <span className={`queue-status-tag ${st.className}`}>{st.className === 'status-waiting' ? <Clock size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}สถานะ: {st.text}</span>
-                          {/* แสดงคำขอเลื่อนนัดภายในการ์ดของผู้ป่วยเจ้าของคำขอ */}
-                          <RescheduleNotice apt={apt} onHandled={reload} />
                         </div>
                         <div className="queue-card-actions">
                           <button className="btn-secondary" onClick={() => handleOpenCase(apt)}><FileText size={18} aria-hidden="true" />เปิดเคส</button>
@@ -146,6 +144,8 @@ export default function NurseAppointmentsPage() {
                             </button>
                           )}
                         </div>
+                        {/* แสดงคำขอเลื่อนนัดเป็นบล็อกเต็มความกว้างด้านล่างการ์ด */}
+                        <RescheduleNotice apt={apt} onHandled={reload} />
                       </div>
                     </SwipeToDelete>
                   </div>

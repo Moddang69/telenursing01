@@ -1215,6 +1215,22 @@ const UI = {
  "ใช้เมื่อผู้ป่วยไม่กลับเข้าห้อง นัดหมายจะเป็น “เสร็จสิ้น” และกลับเข้าห้องไม่ได้อีก": "Use this when the patient does not return. The appointment will be marked completed and the room cannot be rejoined.",
  "มีการปรึกษาที่ยังไม่ปิด และเลยเวลาเข้าห้องแล้ว": "There is an unclosed consultation and the join window has passed",
  "เปิดบันทึกการปรึกษา": "Open consultation notes",
- "ปิดการปรึกษาไม่สำเร็จ กรุณาลองใหม่": "Could not close the consultation. Please try again."
+ "ปิดการปรึกษาไม่สำเร็จ กรุณาลองใหม่": "Could not close the consultation. Please try again.",
+  "ระดับน้ำตาลในเลือด (SMBG)": "Blood glucose (SMBG)",
+ "ความดันโลหิต": "Blood pressure",
+ "ความดัน": "Blood pressure",
+ "ชีพจร": "Pulse",
+ "น้ำตาล": "Glucose",
+ "ค่าบน (Systolic)": "Systolic (upper)",
+ "ค่าล่าง (Diastolic)": "Diastolic (lower)",
+ "ค่าบน (Systolic) {0}": "Systolic (upper) {0}",
+ "ค่าล่าง (Diastolic) {0}": "Diastolic (lower) {0}",
+ "แท่งซ้าย = ค่าบน (Systolic) · แท่งขวา = ค่าล่าง (Diastolic) · เส้นประ = 120 และ 80": "Left bar = Systolic (upper) · Right bar = Diastolic (lower) · Dashed lines = 120 and 80",
+ "คำอธิบายสีของแท่ง": "Bar color legend",
+ "กราฟแท่งช่วงค่า {0} {1} รายการ ข้อมูลเก่าอยู่ทางซ้าย ข้อมูลใหม่ล่าสุดอยู่ทางขวา": "Range bar chart of {0}, {1} entries. Oldest data on the left, newest on the right",
+ "เลือกกราฟที่ต้องการดู": "Choose a chart to view",
+ "7 วัน": "7 days",
+ "14 วัน": "14 days",
+ "30 วัน": "30 days"
 };
 export default UI;

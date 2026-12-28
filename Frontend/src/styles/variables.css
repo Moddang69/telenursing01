@@ -38,6 +38,11 @@
   --color-info: #1d5fb8;
   --color-info-bg: #e8f0fb;
   --color-star: #e8a317;             /* rating stars */
+    /* สีแท่งกราฟช่วงค่า (เขียว/เหลือง/ส้ม/แดง) — ใช้เฉพาะเติมสีกราฟ */
+  --chart-normal: #3aa876;
+  --chart-warning: #f2b705;
+  --chart-high: #f2791d;
+  --chart-critical: #d6342a;
 
   /* Semantic aliases (shadcn-style) */
   --background: var(--color-bg-soft);
@@ -147,6 +152,10 @@ html[data-theme='dark'] {
   --color-info: #8fbcff;
   --color-info-bg: #15283f;
   --color-star: #f5c04a;
+  --chart-normal: #4fc58e;
+  --chart-warning: #f5c04a;
+  --chart-high: #f59a52;
+  --chart-critical: #ff6b62;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);

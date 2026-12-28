@@ -1,27 +1,29 @@
 import React, { useMemo, useState } from 'react';
 import { Droplet, Gauge, TestTube, Activity } from 'lucide-react';
 import DataCard from './DataCard.jsx';
-import ChartCard from './ChartCard.jsx';
+import RangeBarChart from './RangeBarChart.jsx';
 import TrendSummary from './TrendSummary.jsx';
+import { getBar, CHART_AXES, BP_REF_LINES } from '../../constants/chartRanges.js';
 import './HealthOverview.css';
 
+// 5 กราฟ: ความดันตัวบน/ตัวล่างอยู่กราฟเดียวกัน (แท่งคู่)
 const CHART_TABS = [
   { key: 'smbg', label: 'น้ำตาล' },
-  { key: 'systolic', label: 'ความดันตัวบน' },
-  { key: 'diastolic', label: 'ความดันตัวล่าง' },
+  { key: 'bp', label: 'ความดัน' },
   { key: 'pulse', label: 'ชีพจร' },
   { key: 'hba1c', label: 'HbA1c' },
   { key: 'ldl', label: 'LDL' },
 ];
 
 const last = (list) => (list && list.length ? list[list.length - 1] : undefined);
+const withTime = (d) => ({ id: d.id, date: d.date, time: d.time });
 
 /**
- * HealthOverview — การ์ดค่าล่าสุด + กราฟแนวโน้ม (ใช้ร่วมกันทั้งหน้าผู้ป่วย / ผู้ดูแล / พยาบาล)
+ * HealthOverview — การ์ดค่าล่าสุด + กราฟแท่งลอยช่วงค่า (ใช้ร่วมกันทั้งหน้าผู้ป่วย / ผู้ดูแล / พยาบาล)
  *
- * health: { smbg[], bp[], hba1c[], ldl[] }  — เรียงเก่า -> ใหม่ (จาก healthService)
- * ค่าที่แสดงบนการ์ดคือ "ช่วงที่ผู้ใช้เลือก" ส่วนกราฟพล็อตที่ค่ากลางของช่วง
- * ระดับความรุนแรงมาจาก Backend (evaluatedSeverity) ไม่ประเมินซ้ำที่หน้าจอ
+ * health: { smbg[], bp[], hba1c[], ldl[] } เรียงเก่า -> ใหม่ (จาก healthService) — แต่ละรายการมีคีย์ช่วงที่ผู้ใช้เลือก
+ *   (rangeKey / systolicRangeKey / diastolicRangeKey / pulseRangeKey) และข้อความช่วง (rangeLabel / systolicLabel ...)
+ * ระดับความรุนแรง/สีของแท่งมาจาก HEALTH_RANGES (ตามคีย์ช่วง) ไม่ประเมินซ้ำที่หน้าจอ
  */
 export default function HealthOverview({ health }) {
   const [selected, setSelected] = useState('smbg');
@@ -36,42 +38,44 @@ export default function HealthOverview({ health }) {
   const charts = useMemo(
     () => ({
       smbg: {
-        title: 'ระดับน้ำตาลในเลือด',
+        title: 'ระดับน้ำตาลในเลือด (SMBG)',
         unit: 'mg/dL',
-        yLabel: 'ระดับน้ำตาลในเลือด (mg/dL)',
-        data: health.smbg.map((d) => ({ date: d.date, value: d.value, label: d.rangeLabel })),
+        axis: CHART_AXES.smbg,
+        series: [{ key: 'v', name: '' }],
+        points: health.smbg.map((d) => ({ ...withTime(d), bars: { v: getBar('smbg', d.rangeKey, d.rangeLabel) } })),
       },
-      systolic: {
-        title: 'ความดันโลหิตตัวบน (Systolic)',
+      bp: {
+        title: 'ความดันโลหิต',
         unit: 'mmHg',
-        yLabel: 'Systolic (mmHg)',
-        data: health.bp.map((d) => ({ date: d.date, value: d.systolic, label: d.systolicLabel })),
-      },
-      diastolic: {
-        title: 'ความดันโลหิตตัวล่าง (Diastolic)',
-        unit: 'mmHg',
-        yLabel: 'Diastolic (mmHg)',
-        data: health.bp.map((d) => ({ date: d.date, value: d.diastolic, label: d.diastolicLabel })),
+        axis: CHART_AXES.bp,
+        series: [{ key: 'sys', name: 'ค่าบน (Systolic)' }, { key: 'dia', name: 'ค่าล่าง (Diastolic)' }],
+        refLines: BP_REF_LINES,
+        note: 'แท่งซ้าย = ค่าบน (Systolic) · แท่งขวา = ค่าล่าง (Diastolic) · เส้นประ = 120 และ 80',
+        points: health.bp.map((d) => ({
+          ...withTime(d),
+          bars: { sys: getBar('systolic', d.systolicRangeKey, d.systolicLabel), dia: getBar('diastolic', d.diastolicRangeKey, d.diastolicLabel) },
+        })),
       },
       pulse: {
         title: 'ชีพจร',
         unit: 'ครั้ง/นาที',
-        yLabel: 'ชีพจร (ครั้ง/นาที)',
-        data: health.bp
-          .filter((d) => d.pulse != null)
-          .map((d) => ({ date: d.date, value: d.pulse, label: d.pulseLabel })),
+        axis: CHART_AXES.pulse,
+        series: [{ key: 'v', name: '' }],
+        points: health.bp.map((d) => ({ ...withTime(d), bars: { v: getBar('pulse', d.pulseRangeKey, d.pulseLabel) } })),
       },
       hba1c: {
         title: 'HbA1c',
         unit: '%',
-        yLabel: 'HbA1c (%)',
-        data: health.hba1c.map((d) => ({ date: d.date, value: d.value, label: d.rangeLabel })),
+        axis: CHART_AXES.hba1c,
+        series: [{ key: 'v', name: '' }],
+        points: health.hba1c.map((d) => ({ ...withTime(d), bars: { v: getBar('hba1c', d.rangeKey, d.rangeLabel) } })),
       },
       ldl: {
         title: 'LDL Cholesterol',
         unit: 'mg/dL',
-        yLabel: 'LDL (mg/dL)',
-        data: health.ldl.map((d) => ({ date: d.date, value: d.value, label: d.rangeLabel })),
+        axis: CHART_AXES.ldl,
+        series: [{ key: 'v', name: '' }],
+        points: health.ldl.map((d) => ({ ...withTime(d), bars: { v: getBar('ldl', d.rangeKey, d.rangeLabel) } })),
       },
     }),
     [health]
@@ -96,7 +100,7 @@ export default function HealthOverview({ health }) {
         <DataCard
           title="ความดันโลหิต"
           icon={Gauge}
-          selected={selected === 'systolic' || selected === 'diastolic' || selected === 'pulse'}
+          selected={selected === 'bp' || selected === 'pulse'}
           value={
             latest.bp
               ? `${latest.bp.systolicLabel ?? latest.bp.systolic} / ${latest.bp.diastolicLabel ?? latest.bp.diastolic}`
@@ -106,7 +110,7 @@ export default function HealthOverview({ health }) {
           dateTime={latest.bp?.date}
           status={latest.bp?.severity || 'NORMAL'}
           trendSummary={latest.bp?.pulseLabel ? `ชีพจร ${latest.bp.pulseLabel}` : undefined}
-          onClick={() => setSelected('systolic')}
+          onClick={() => setSelected('bp')}
         />
         <DataCard
           title="HbA1c"
@@ -145,7 +149,18 @@ export default function HealthOverview({ health }) {
         ))}
       </div>
 
-      <ChartCard title={chart.title} unit={chart.unit} yLabel={chart.yLabel} data={chart.data} />
+      {/* key = เปลี่ยนกราฟแล้วรีเซ็ตตัวเลือก 7/14/30 วันและ Tooltip */}
+      <RangeBarChart
+        key={selected}
+        title={chart.title}
+        unit={chart.unit}
+        domain={chart.axis.domain}
+        ticks={chart.axis.ticks}
+        series={chart.series}
+        points={chart.points}
+        refLines={chart.refLines}
+        note={chart.note}
+      />
     </div>
   );
 }

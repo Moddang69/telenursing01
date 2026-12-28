@@ -42,6 +42,11 @@ function replaceDates(text) {
   });
 }
 
+// คำสถานะในวงเล็บที่ประกอบเป็นสตริงเดียว เช่น "100 – 125 mg/dL (ปกติ)" (ใช้ใน aria-label / ตารางสำหรับโปรแกรมอ่านหน้าจอ)
+const STATUS_INLINE = { ปกติ: 'Normal', เฝ้าระวัง: 'Caution', สูง: 'High', วิกฤต: 'Critical' };
+const STATUS_INLINE_RE = /\((ปกติ|เฝ้าระวัง|สูง|วิกฤต)\)/g;
+const replaceStatusInline = (t) => t.replace(STATUS_INLINE_RE, (_, w) => `(${STATUS_INLINE[w]})`);
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function registerDictionary(entries) {
@@ -74,7 +79,7 @@ export function translateString(input, depth = 0) {
   if (!text) return input;
 
   // วันที่ไทย → อังกฤษก่อน (ปี พ.ศ. → ค.ศ.) แล้วค่อยแปลส่วนที่เหลือ
-  const dated = replaceDates(text);
+  const dated = replaceStatusInline(replaceDates(text));
   const datesChanged = dated !== text;
   if (datesChanged) {
     if (!THAI.test(dated)) return lead + dated + trail;
