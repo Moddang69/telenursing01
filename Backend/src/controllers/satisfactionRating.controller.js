@@ -80,8 +80,11 @@ export const getNurseSatisfactionRatings = asyncHandler(async (req, res) => {
 export const getNurseAverageRating = asyncHandler(async (req, res) => {
   const { nurseId } = req.params;
 
+  const mongoose = await import('mongoose');
+  const nurseObjectId = new mongoose.Types.ObjectId(nurseId);
+
   const result = await SatisfactionRating.aggregate([
-    { $match: { nurseId: nurseId.toString() } },
+    { $match: { nurseId: nurseObjectId } },
     {
       $group: {
         _id: null,

@@ -263,8 +263,10 @@ export const getNurseAnalytics = asyncHandler(async (req, res) => {
     // ดึงคะแนนความพึงพอใจเฉลี่ย
     (async () => {
       const SatisfactionRating = (await import('../models/SatisfactionRating.js')).default;
+      const mongoose = (await import('mongoose')).default;
+      const nurseObjectId = new mongoose.Types.ObjectId(nurseId);
       const result = await SatisfactionRating.aggregate([
-        { $match: { nurseId: nurseId.toString() } },
+        { $match: { nurseId: nurseObjectId } },
         {
           $group: {
             _id: null,
