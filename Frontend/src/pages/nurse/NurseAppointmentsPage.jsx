@@ -121,32 +121,34 @@ export default function NurseAppointmentsPage() {
               {groups[day].map((apt) => {
                 const st = statusDisplay[apt.status] || statusDisplay[APPOINTMENT_STATUS.SCHEDULED];
                 return (
-                  <SwipeToDelete
-                    key={apt.id}
-                    disabled={NOT_CANCELLABLE.includes(apt.status)}
-                    onRequestDelete={() => requestDelete(apt)}
-                    onRemoved={() => removeAppointment(apt.id)}
-                  >
-                    <div className="queue-card">
-                      <div className="queue-card-info">
-                        <strong>{apt.patientName}</strong>
-                        <p>HN: {apt.hn} · เวลา {apt.time} น.</p>
-                        <span className={`queue-status-tag ${st.className}`}>{st.className === 'status-waiting' ? <Clock size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}สถานะ: {st.text}</span>
-                        <RescheduleNotice apt={apt} onHandled={reload} />
-                      </div>
-                      <div className="queue-card-actions">
-                        <button className="btn-secondary" onClick={() => handleOpenCase(apt)}><FileText size={18} aria-hidden="true" />เปิดเคส</button>
-                        <button className="btn-primary" onClick={() => navigate(`/nurse/patients/${apt.patientId}/video`)}>
-                          <Video size={18} aria-hidden="true" /> วิดีโอคอล
-                        </button>
-                        {!NOT_CANCELLABLE.includes(apt.status) && (
-                          <button className="btn-danger-outline" onClick={() => requestDelete(apt).then((ok) => ok && removeAppointment(apt.id))}>
-                            <XCircle size={18} aria-hidden="true" />ยกเลิกนัด
+                  <div className="queue-appointment-item" key={apt.id}>
+                    {/* แยกคำขอเลื่อนนัดออกมาไว้เหนือการ์ดคิวของผู้ป่วยรายนี้ */}
+                    <RescheduleNotice apt={apt} onHandled={reload} />
+                    <SwipeToDelete
+                      disabled={NOT_CANCELLABLE.includes(apt.status)}
+                      onRequestDelete={() => requestDelete(apt)}
+                      onRemoved={() => removeAppointment(apt.id)}
+                    >
+                      <div className="queue-card">
+                        <div className="queue-card-info">
+                          <strong>{apt.patientName}</strong>
+                          <p>HN: {apt.hn} · เวลา {apt.time} น.</p>
+                          <span className={`queue-status-tag ${st.className}`}>{st.className === 'status-waiting' ? <Clock size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}สถานะ: {st.text}</span>
+                        </div>
+                        <div className="queue-card-actions">
+                          <button className="btn-secondary" onClick={() => handleOpenCase(apt)}><FileText size={18} aria-hidden="true" />เปิดเคส</button>
+                          <button className="btn-primary" onClick={() => navigate(`/nurse/patients/${apt.patientId}/video`)}>
+                            <Video size={18} aria-hidden="true" /> วิดีโอคอล
                           </button>
-                        )}
+                          {!NOT_CANCELLABLE.includes(apt.status) && (
+                            <button className="btn-danger-outline" onClick={() => requestDelete(apt).then((ok) => ok && removeAppointment(apt.id))}>
+                              <XCircle size={18} aria-hidden="true" />ยกเลิกนัด
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </SwipeToDelete>
+                    </SwipeToDelete>
+                  </div>
                 );
               })}
             </div>
