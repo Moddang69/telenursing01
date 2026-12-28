@@ -122,8 +122,6 @@ export default function NurseAppointmentsPage() {
                 const st = statusDisplay[apt.status] || statusDisplay[APPOINTMENT_STATUS.SCHEDULED];
                 return (
                   <div className="queue-appointment-item" key={apt.id}>
-                    {/* แยกคำขอเลื่อนนัดออกมาไว้เหนือการ์ดคิวของผู้ป่วยรายนี้ */}
-                    <RescheduleNotice apt={apt} onHandled={reload} />
                     <SwipeToDelete
                       disabled={NOT_CANCELLABLE.includes(apt.status)}
                       onRequestDelete={() => requestDelete(apt)}
@@ -134,6 +132,8 @@ export default function NurseAppointmentsPage() {
                           <strong>{apt.patientName}</strong>
                           <p>HN: {apt.hn} · เวลา {apt.time} น.</p>
                           <span className={`queue-status-tag ${st.className}`}>{st.className === 'status-waiting' ? <Clock size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}สถานะ: {st.text}</span>
+                          {/* แสดงคำขอเลื่อนนัดภายในการ์ดของผู้ป่วยเจ้าของคำขอ */}
+                          <RescheduleNotice apt={apt} onHandled={reload} />
                         </div>
                         <div className="queue-card-actions">
                           <button className="btn-secondary" onClick={() => handleOpenCase(apt)}><FileText size={18} aria-hidden="true" />เปิดเคส</button>
