@@ -11,7 +11,7 @@ import { logAudit } from '../middleware/auditLogger.js';
 // POST /api/satisfaction-ratings - ผู้ป่วยให้คะแนนหลังวิดีโอคอลเสร็จ
 export const createSatisfactionRating = asyncHandler(async (req, res) => {
   const { appointmentId, rating, comment } = req.body;
-  const patientId = req.user.userId;
+  const patientId = req.user.roleRefId;
 
   // ตรวจสอบว่านัดหมายมีอยู่และเสร็จสิ้นแล้ว
   const appointment = await Appointment.findById(appointmentId);
@@ -106,7 +106,7 @@ export const getNurseAverageRating = asyncHandler(async (req, res) => {
 // GET /api/satisfaction-ratings/check/:appointmentId - เช็คว่าผู้ป่วยให้คะแนนแล้วหรือยัง
 export const checkRatingExists = asyncHandler(async (req, res) => {
   const { appointmentId } = req.params;
-  const patientId = req.user.userId;
+  const patientId = req.user.roleRefId;
 
   const existingRating = await SatisfactionRating.findOne({ appointmentId, patientId });
 
