@@ -1,6 +1,7 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import { SatisfactionRating, Appointment, VideoSession } from '../models/index.js';
+import { callSide } from '../services/callAccess.service.js';
 import { logAudit } from '../middleware/auditLogger.js';
 
 /**
@@ -11,8 +12,6 @@ import { logAudit } from '../middleware/auditLogger.js';
 // POST /api/satisfaction-ratings - ผู้ป่วยให้คะแนนหลังวิดีโอคอลเสร็จ
 export const createSatisfactionRating = asyncHandler(async (req, res) => {
   const { appointmentId, rating, comment } = req.body;
-  const patientId = req.user.roleRefId;
-
   // ตรวจสอบว่านัดหมายมีอยู่และเสร็จสิ้นแล้ว
   const appointment = await Appointment.findById(appointmentId);
   if (!appointment) {
@@ -24,7 +23,7 @@ export const createSatisfactionRating = asyncHandler(async (req, res) => {
   }
 
   // ตรวจสอบว่าเป็นนัดหมายของผู้ป่วยคนนี้
-  if (appointment.patientId.toString() !== patientId) {
+  if ((await callSide(req.user, appointment)) !== 'patient') {
     throw new ApiError(403, 'ไม่มีสิทธิ์ให้คะแนนนัดหมายนี้');
   }
 
@@ -35,6 +34,7 @@ export const createSatisfactionRating = asyncHandler(async (req, res) => {
   }
 
   // สร้างคะแนนใหม่
+  const { patientId } = appointment;
   const satisfactionRating = await SatisfactionRating.create({
     appointmentId,
     patientId,
@@ -45,7 +45,7 @@ export const createSatisfactionRating = asyncHandler(async (req, res) => {
 
   await logAudit({
     userId: req.user.userId,
-    userName: 'patient',
+    userName: req.user.role,
     action: `Created Satisfaction Rating for Appointment ${appointmentId}`,
     targetType: 'satisfactionrating',
     targetId: satisfactionRating._id.toString(),
@@ -109,9 +109,12 @@ export const getNurseAverageRating = asyncHandler(async (req, res) => {
 // GET /api/satisfaction-ratings/check/:appointmentId - เช็คว่าผู้ป่วยให้คะแนนแล้วหรือยัง
 export const checkRatingExists = asyncHandler(async (req, res) => {
   const { appointmentId } = req.params;
-  const patientId = req.user.roleRefId;
+  const appointment = await Appointment.findById(appointmentId).select('patientId nurseId');
+  if (!appointment || (await callSide(req.user, appointment)) !== 'patient') {
+    throw new ApiError(403, 'ไม่มีสิทธิ์เข้าถึงนัดหมายนี้');
+  }
 
-  const existingRating = await SatisfactionRating.findOne({ appointmentId, patientId });
+  const existingRating = await SatisfactionRating.findOne({ appointmentId });
 
   res.status(200).json({
     success: true,

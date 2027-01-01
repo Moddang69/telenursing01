@@ -193,7 +193,7 @@ export const getNurseDashboard = asyncHandler(async (req, res) => {
   const todaysAppointments = await Appointment.countDocuments({
     nurseId,
     dueDateTime: { $gte: dayStart, $lt: dayEnd },
-    status: { $nin: ['CANCELLED', 'RESCHEDULED', 'NO_SHOW'] },
+    status: { $nin: ['CANCELLED', 'RESCHEDULED', 'NO_SHOW', 'NOT_SERVED'] },
   });
 
   res.status(200).json({
@@ -240,7 +240,7 @@ export const getNurseAnalytics = asyncHandler(async (req, res) => {
     Appointment.countDocuments({
       nurseId,
       dueDateTime: { $gte: dayStart, $lt: dayEnd },
-      status: { $nin: ['CANCELLED', 'RESCHEDULED', 'NO_SHOW'] },
+      status: { $nin: ['CANCELLED', 'RESCHEDULED', 'NO_SHOW', 'NOT_SERVED'] },
     }),
     // คำนวณระยะเวลารอคอยเฉลี่ย (นาที) จาก VideoSession
     (async () => {

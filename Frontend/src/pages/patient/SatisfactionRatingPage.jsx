@@ -85,11 +85,11 @@ export default function SatisfactionRatingPage() {
           <div className="rating-label">
             {rating > 0 && (
               <span>
-                {rating === 1 && 'ดีมาก'}
-                {rating === 2 && 'ดี'}
+                {rating === 1 && 'ต้องปรับปรุง'}
+                {rating === 2 && 'พอใช้'}
                 {rating === 3 && 'ปานกลาง'}
-                {rating === 4 && 'พอใช้'}
-                {rating === 5 && 'ต้องปรับปรุง'}
+                {rating === 4 && 'ดี'}
+                {rating === 5 && 'ดีมาก'}
               </span>
             )}
           </div>

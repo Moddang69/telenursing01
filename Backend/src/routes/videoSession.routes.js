@@ -4,6 +4,8 @@ import {
   getVideoSession,
   endVideoSession,
   getAgoraToken,
+  getPendingReviews,
+  submitReviewOutcome,
 } from '../controllers/videoSession.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { verifyRole } from '../middleware/verifyRole.js';
@@ -16,10 +18,12 @@ import {
 
 const router = express.Router();
 
+router.get('/pending-review', authenticate, verifyRole(['nurse']), getPendingReviews);
+router.post('/:appointmentId/review', authenticate, verifyRole(['nurse']), verifyAppointmentOwnership, submitReviewOutcome);
 router.post(
   '/:appointmentId',
   authenticate,
-  verifyRole(['patient', 'nurse']),
+  verifyRole(['patient', 'caregiver', 'nurse']),
   appointmentIdParamValidator,
   validateRequest,
   verifyAppointmentOwnership,
@@ -30,7 +34,7 @@ router.post(
 router.post(
   '/:appointmentId/agora-token',
   authenticate,
-  verifyRole(['patient', 'nurse']),
+  verifyRole(['patient', 'caregiver', 'nurse']),
   appointmentIdParamValidator,
   validateRequest,
   verifyAppointmentOwnership,
@@ -40,7 +44,7 @@ router.post(
 router.get(
   '/:appointmentId',
   authenticate,
-  verifyRole(['patient', 'nurse', 'admin']),
+  verifyRole(['patient', 'caregiver', 'nurse', 'admin']),
   appointmentIdParamValidator,
   validateRequest,
   verifyAppointmentOwnership,

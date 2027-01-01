@@ -7,5 +7,9 @@
 }
 .admin-topbar-title { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--color-primary-dark); }
 .admin-shell .app-shell-content { padding-bottom: var(--space-7); }
-@media (min-width: 1024px) { .admin-topbar { display: none; } }
+/* จอใหญ่: เหลือเฉพาะกระดิ่งแจ้งเตือนชิดขวา (เมนูอยู่ด้านข้างแล้ว) */
+@media (min-width: 1024px) {
+  .admin-topbar { justify-content: flex-end; }
+  .admin-topbar > .header-icon-btn, .admin-topbar-title, .admin-topbar-lang { display: none; }
+}
 .admin-topbar-lang { margin-left: auto; }

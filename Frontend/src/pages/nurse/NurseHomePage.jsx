@@ -4,6 +4,7 @@ import { UserCheck, Users, CalendarClock, BellRing, AlertOctagon, Video, Chevron
 import { nurseService } from '../../services/nurseService.js';
 import { appointmentService } from '../../services/appointmentService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import PendingReviews from '../../components/nurse/PendingReviews.jsx';
 import PatientListCard from '../../components/nurse/PatientListCard.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
 import ErrorState from '../../components/common/ErrorState.jsx';
@@ -55,6 +56,8 @@ export default function NurseHomePage() {
         <h2 className="greeting-title">{greetingForNow()}{user?.firstName ? ` พยาบาล${user.firstName}` : ''}</h2>
         <p className="greeting-sub">ภาพรวมผู้ป่วยในความดูแลของคุณวันนี้</p>
       </header>
+
+      <PendingReviews />
 
       <div className="stat-grid nurse-stats">
         {tiles.map(({ label, value, icon: Icon, tone }) => (

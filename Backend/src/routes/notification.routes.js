@@ -25,7 +25,7 @@ import {
  * ลำดับสำคัญ: เส้นทางเฉพาะ (settings / push / read-all) ต้องมาก่อน '/:id/read'
  */
 const router = express.Router();
-router.use(authenticate, verifyRole(['patient', 'caregiver', 'nurse']));
+router.use(authenticate, verifyRole(['patient', 'caregiver', 'nurse', 'admin']));
 
 router.get('/', listNotificationsValidator, validateRequest, getMyNotifications);
 

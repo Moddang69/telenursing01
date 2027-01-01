@@ -3,6 +3,10 @@ import ApiError from '../utils/ApiError.js';
 import { VideoSession, Appointment, Patient } from '../models/index.js';
 import { buildRtcToken } from '../services/agora.service.js';
 import { logAudit } from '../middleware/auditLogger.js';
+import { AUTO_END_REASONS } from '../constants/videoCall.js';
+import * as reviews from '../services/consultReview.service.js';
+import * as calls from '../services/callSession.service.js';
+import { broadcastState } from '../sockets/callHandlers.js';
 
 /**
  * videoSession.controller.js
@@ -18,12 +22,16 @@ export const createOrGetVideoSession = asyncHandler(async (req, res) => {
   if (!appointment) throw new ApiError(404, 'ไม่พบข้อมูลการนัดหมาย');
 
   let session = await VideoSession.findOne({ appointmentId });
+  if (session && AUTO_END_REASONS.includes(session.endReason)) {
+    throw new ApiError(409, 'ห้องนี้ถูกปิดอัตโนมัติแล้ว กรุณาติดต่อโรงพยาบาลเพื่อนัดหมายใหม่');
+  }
   if (!session) {
     session = await VideoSession.create({
       appointmentId,
       patientId: appointment.patientId,
       nurseId: appointment.nurseId,
       state: 'WAITING_FOR_NURSE',
+      status: 'WAITING',
     });
   } else if (session.state === 'CALL_ENDED' && appointment.status !== 'COMPLETED') {
     // session ถูกปิดไปแต่นัดหมายยังไม่เสร็จสิ้น (เช่น วางสายก่อนคู่สนทนาเข้า) → เปิดให้เข้าห้องใหม่ได้
@@ -31,7 +39,11 @@ export const createOrGetVideoSession = asyncHandler(async (req, res) => {
     session.endedAt = null;
     session.connectedAt = null;
     session.extensionCount = 0;
-    session.extendedEndsAt = null;
+    session.sessionEndsAt = null;
+    session.status = 'WAITING';
+    session.endReason = null;
+    session.endedBy = null;
+    session.presence = { patient: {}, nurse: {} };
     await session.save();
   }
 
@@ -45,60 +57,17 @@ export const getVideoSession = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: session });
 });
 
-// PATCH /api/video-sessions/:appointmentId/end  (Nurse บันทึกสรุปการปรึกษา + ปิด Session)
+// PATCH /api/video-sessions/:appointmentId/end  (Nurse จบการปรึกษา / อัปเดตบันทึก)
 export const endVideoSession = asyncHandler(async (req, res) => {
   const { appointmentId } = req.params;
-  const { consultationNote, wasConnected } = req.body;
+  if (!(await VideoSession.exists({ appointmentId }))) throw new ApiError(404, 'ไม่พบข้อมูล Video Session');
 
-  const existing = await VideoSession.findOne({ appointmentId });
-  if (!existing) throw new ApiError(404, 'ไม่พบข้อมูล Video Session');
+  const { session, result } = await calls.endSession(appointmentId, { consultationNote: req.body.consultationNote });
+  if (result.autoClosed && !session.connectedAt) throw new ApiError(409, 'ห้องนี้ถูกปิดอัตโนมัติแล้ว จึงไม่มีการปรึกษาให้บันทึก');
+  broadcastState(req.app.get('io'), session);
+  await calls.audit(req.user, 'Ended video session', session, req.ip);
 
-  // คู่สนทนายังไม่เคยเชื่อมต่อกัน → เป็นแค่การออกจากห้อง: ไม่ปิดนัดหมาย/ไม่บันทึกสรุป และเข้าร่วมใหม่ได้
-  const happened = !!existing.connectedAt || wasConnected === true || wasConnected === 'true';
-  if (!happened) {
-    if (existing.state !== 'CALL_ENDED') {
-      existing.state = 'WAITING_FOR_NURSE';
-      existing.endedAt = null;
-      await existing.save();
-    }
-    return res.status(200).json({
-      success: true,
-      message: 'ออกจากห้องแล้ว (ยังไม่เริ่มการปรึกษา จึงยังไม่ปิดนัดหมาย)',
-      completed: false,
-      data: existing,
-    });
-  }
-
-  const session = await VideoSession.findOneAndUpdate(
-    { appointmentId },
-    {
-      $set: {
-        state: 'CALL_ENDED',
-        endedAt: new Date(),
-        consultationNote: consultationNote || null,
-        ...(existing.connectedAt ? {} : { connectedAt: new Date() }),
-      },
-    },
-    { new: true }
-  );
-
-  // ไม่ทับสถานะที่ถูกยกเลิก/เลื่อน/ไม่มาตามนัดไปแล้ว
-  await Appointment.updateOne(
-    { _id: appointmentId, status: { $nin: ['CANCELLED', 'RESCHEDULED', 'NO_SHOW'] } },
-    { $set: { status: 'COMPLETED' } }
-  );
-
-  await logAudit({
-    userId: req.user.userId,
-    userName: req.user.role,
-    action: `Ended Video Session for Appointment ${appointmentId}`,
-    targetType: 'videosession',
-    targetId: session._id.toString(),
-    result: 'Success',
-    ipAddress: req.ip,
-  });
-
-  res.status(200).json({ success: true, message: 'จบการปรึกษาสำเร็จ', completed: true, data: session });
+  res.status(200).json({ success: true, message: 'จบการปรึกษาสำเร็จ', completed: !result.autoClosed, data: session });
 });
 
 // POST /api/video-sessions/:appointmentId/agora-token  (ออก RTC Token สำหรับเข้าห้อง Agora)
@@ -109,7 +78,7 @@ export const getAgoraToken = asyncHandler(async (req, res) => {
   const appointment = await Appointment.findById(appointmentId).select('patientId nurseId status');
   if (!appointment) throw new ApiError(404, 'ไม่พบข้อมูลการนัดหมาย');
 
-  if (['CANCELLED', 'COMPLETED', 'NO_SHOW', 'RESCHEDULED'].includes(appointment.status)) {
+  if (['CANCELLED', 'COMPLETED', 'NO_SHOW', 'NOT_SERVED', 'PENDING_REVIEW', 'INCOMPLETE', 'RESCHEDULED'].includes(appointment.status)) {
     throw new ApiError(409, 'การนัดหมายนี้สิ้นสุดหรือถูกยกเลิกแล้ว ไม่สามารถเข้าห้องวิดีโอคอลได้');
   }
 
@@ -117,6 +86,10 @@ export const getAgoraToken = asyncHandler(async (req, res) => {
   const patient = await Patient.findById(appointment.patientId).select('consentStatus');
   if (patient?.consentStatus === 'CONSENT_WITHDRAWN') {
     throw new ApiError(403, 'ผู้ป่วยรายนี้ได้ถอนความยินยอมแล้ว ไม่สามารถเริ่มวิดีโอคอลได้');
+  }
+
+  if (await VideoSession.exists({ appointmentId, status: 'ENDED', endReason: { $in: AUTO_END_REASONS } })) {
+    throw new ApiError(409, 'ห้องนี้ถูกปิดอัตโนมัติแล้ว');
   }
 
   const data = buildRtcToken({ channelName: appointmentId });
@@ -135,3 +108,25 @@ export const getAgoraToken = asyncHandler(async (req, res) => {
 });
 
 export default { createOrGetVideoSession, getVideoSession, endVideoSession, getAgoraToken };
+// GET /api/video-sessions/pending-review  (พยาบาล)
+export const getPendingReviews = asyncHandler(async (req, res) => {
+  res.status(200).json({ success: true, data: await reviews.listPendingReviews(req.user.roleRefId) });
+});
+
+// POST /api/video-sessions/:appointmentId/review  (พยาบาลเจ้าของนัด)
+export const submitReviewOutcome = asyncHandler(async (req, res) => {
+  const { appointmentId } = req.params;
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const outcome = req.body.outcome;
+  if (!['COMPLETED', 'INCOMPLETE'].includes(outcome)) throw new ApiError(400, 'กรุณาเลือกผลการปรึกษา');
+  const appointment = await reviews.confirmReview({
+    appointmentId, outcome, nurseId: req.user.roleRefId, userId: req.user.userId,
+    consultationNote: text(req.body.consultationNote, 5000), note: text(req.body.note, 1000),
+    io: req.app.get('io'),
+  });
+  await logAudit({
+    userId: req.user.userId, userName: req.user.role, action: `Reviewed disconnected consultation ${outcome} (Appointment ${appointmentId})`,
+    targetType: 'appointment', targetId: appointmentId, result: 'Success', ipAddress: req.ip,
+  });
+  res.status(200).json({ success: true, data: appointment });
+});

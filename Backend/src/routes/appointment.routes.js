@@ -41,7 +41,7 @@ router.get(
   '/:patientId',
   authenticate,
   verifyRole(['patient', 'caregiver', 'nurse', 'admin']),
-  ...verifyPatientDataAccess('viewAppointment'),
+  ...verifyPatientDataAccess(),
   patientIdParamValidator,
   validateRequest,
   getAppointments
@@ -51,7 +51,7 @@ router.get(
   '/:patientId/:appointmentId',
   authenticate,
   verifyRole(['patient', 'caregiver', 'nurse', 'admin']),
-  ...verifyPatientDataAccess('viewAppointment'),
+  ...verifyPatientDataAccess(),
   patientIdParamValidator,
   validateRequest,
   getAppointmentById
@@ -70,8 +70,9 @@ router.patch(
 router.post(
   '/:patientId/:appointmentId/pre-consult',
   authenticate,
-  verifyRole(['patient']),
+  verifyRole(['patient', 'caregiver']),
   ...verifyPatientDataAccess(),
+  verifyConsent,
   submitPreConsultValidator,
   validateRequest,
   submitPreConsult

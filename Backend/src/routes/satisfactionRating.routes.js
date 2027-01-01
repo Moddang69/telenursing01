@@ -16,7 +16,7 @@ const router = express.Router();
 router.post(
   '/',
   authenticate,
-  verifyRole(['patient']),
+  verifyRole(['patient', 'caregiver']),
   [
     body('appointmentId').isMongoId().withMessage('appointmentId ไม่ถูกต้อง'),
     body('rating').isInt({ min: 1, max: 5 }).withMessage('คะแนนต้องอยู่ระหว่าง 1-5'),
@@ -30,7 +30,7 @@ router.post(
 router.get(
   '/check/:appointmentId',
   authenticate,
-  verifyRole(['patient']),
+  verifyRole(['patient', 'caregiver']),
   [param('appointmentId').isMongoId().withMessage('appointmentId ไม่ถูกต้อง')],
   validateRequest,
   checkRatingExists

@@ -5,6 +5,7 @@ import app from './src/app.js';
 import { connectDB } from './src/config/db.js';
 import { env } from './src/config/env.js';
 import { initVideoCallSocket } from './src/sockets/videoCallSocket.js';
+import { startCallSweeper } from './src/services/callSweeper.js';
 import { initNotificationService } from './src/services/notification.service.js';
 import { startReminderScheduler } from './src/services/notificationScheduler.js';
 import { startRetentionScheduler } from './src/services/dataRetention.service.js';
@@ -18,6 +19,9 @@ async function startServer() {
   const httpServer = http.createServer(app);
 
   const io = new SocketIOServer(httpServer, {
+    // ตรวจพบสายหลุดเร็วขึ้น (ค่าเริ่มต้นใช้เวลาราว 45 วินาที)
+    pingInterval: 5000,
+    pingTimeout: 8000,
     cors: {
       origin: env.FRONTEND_ORIGIN.split(',').map((o) => o.trim()), // รองรับหลายโดเมน เหมือน corsOptions.js
       credentials: true,
@@ -29,6 +33,7 @@ async function startServer() {
 
   // Phase 12 — Real-time Layer: WebRTC Signaling + Chat (แยกจาก REST API ทั้งหมด)
   initVideoCallSocket(io);
+  await startCallSweeper(io);
 
   // ระบบแจ้งเตือน: Socket.io (Realtime) + ตัวตั้งเวลาแจ้งเตือนล่วงหน้าก่อนวิดีโอคอล (ไม่รันตอนเทสต์)
   initNotificationService(io);

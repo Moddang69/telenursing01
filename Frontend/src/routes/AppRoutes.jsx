@@ -104,6 +104,7 @@ import AdminNurseManagementPage from '../pages/admin/AdminNurseManagementPage.js
 import AdminPatientManagementPage from '../pages/admin/AdminPatientManagementPage.jsx';
 import AdminDataRequestsPage from '../pages/admin/AdminDataRequestsPage.jsx';
 import AdminCaregiverManagementPage from '../pages/admin/AdminCaregiverManagementPage.jsx';
+import AdminAutoClosedCallsPage from '../pages/admin/AdminAutoClosedCallsPage.jsx';
 import AdminCaregiverLinksPage from '../pages/admin/AdminCaregiverLinksPage.jsx';
 import AdminAuditLogPage from '../pages/admin/AdminAuditLogPage.jsx';
 
@@ -310,7 +311,7 @@ export default function AppRoutes() {
         path="/patient/satisfaction-rating"
         element={
           <ProtectedRoute>
-            <RoleRoute allow={[ROLES.PATIENT]}>
+            <RoleRoute allow={[ROLES.PATIENT, ROLES.CAREGIVER]}>
               <SatisfactionRatingPage />
             </RoleRoute>
           </ProtectedRoute>
@@ -712,6 +713,8 @@ export default function AppRoutes() {
           path={ROUTES.ADMIN_CAREGIVER_LINKS}
           element={<AdminCaregiverLinksPage />}
         />
+
+        <Route path={ROUTES.ADMIN_AUTO_CLOSED_CALLS} element={<AdminAutoClosedCallsPage />} />
 
         {/* Admin Audit Log */}
 

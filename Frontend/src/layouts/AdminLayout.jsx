@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { BarChart3, Stethoscope, Users, UserCog, Handshake, FileText, ScrollText, LogOut, Menu, HeartPulse } from 'lucide-react';
+import { BarChart3, Stethoscope, Users, UserCog, Handshake, FileText, ScrollText, PhoneOff, LogOut, Menu, HeartPulse } from 'lucide-react';
+import NotificationBell from '../components/common/NotificationBell.jsx';
 import LanguageSwitcher from '../components/common/LanguageSwitcher.jsx';
 import SideNav from '../components/common/SideNav.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -15,6 +16,7 @@ const navItems = [
   { to: ROUTES.ADMIN_CAREGIVERS, label: 'จัดการผู้ดูแล', icon: UserCog },
   { to: ROUTES.ADMIN_CAREGIVER_LINKS, label: 'อนุมัติผู้ดูแล', icon: Handshake },
   { to: ROUTES.ADMIN_DATA_REQUESTS, label: 'คำขอข้อมูล', icon: FileText },
+  { to: ROUTES.ADMIN_AUTO_CLOSED_CALLS, label: 'คอลที่ปิดอัตโนมัติ', icon: PhoneOff },
   { to: ROUTES.ADMIN_AUDIT_LOGS, label: 'Audit Log', icon: ScrollText },
 ];
 
@@ -62,6 +64,7 @@ export default function AdminLayout() {
             <Menu size={24} aria-hidden="true" />
           </button>
           <span className="admin-topbar-title"><HeartPulse size={20} aria-hidden="true" /> Telenursing Admin</span>
+          <NotificationBell />
           <span className="admin-topbar-lang"><LanguageSwitcher variant="icon" /></span>
         </header>
         <main id="main-content" className="app-shell-content app-shell-content--wide">

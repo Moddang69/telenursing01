@@ -1,6 +1,7 @@
 import ApiError from '../utils/ApiError.js';
 import { Appointment } from '../models/index.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { callSide } from '../services/callAccess.service.js';
 
 /**
  * verifyAppointmentOwnership.js
@@ -15,9 +16,7 @@ export const verifyAppointmentOwnership = asyncHandler(async (req, res, next) =>
   const appointment = await Appointment.findById(appointmentId).select('patientId nurseId');
   if (!appointment) throw new ApiError(404, 'ไม่พบข้อมูลการนัดหมาย');
 
-  const isOwner =
-    (req.user.role === 'patient' && req.user.roleRefId === appointment.patientId.toString()) ||
-    (req.user.role === 'nurse' && req.user.roleRefId === appointment.nurseId.toString());
+  const isOwner = !!(await callSide(req.user, appointment));
 
   if (!isOwner) {
     throw new ApiError(403, 'คุณไม่มีสิทธิ์เข้าถึงการนัดหมายนี้');

@@ -1,3 +1,4 @@
+import { findJoinableAppointment } from './videoCallService.js';
 import apiClient from '../config/apiClient.js';
 import { uiLocale } from '../i18n/locale.js';
 
@@ -39,6 +40,9 @@ export const appointmentService = {
   // นัดหมาย "ใกล้ที่สุดที่ยังไม่ผ่าน" ของผู้ป่วย — Backend ไม่มี endpoint /upcoming จึงกรองฝั่ง Frontend
   async getUpcomingAppointment(targetPatientId) {
     const patientId = resolvePatientId(targetPatientId);
+    // นัดที่ยังเข้าห้องได้ (รวมมาสายไม่เกิน 20 นาที หรือคุยค้างอยู่) ต้องยังเห็นปุ่มเข้าห้อง
+    const current = await findJoinableAppointment(patientId).catch(() => null);
+    if (current) return normalizeAppointment(current);
     const res = await apiClient.get(`/appointments/${patientId}`, {
       params: { status: 'SCHEDULED' },
     });

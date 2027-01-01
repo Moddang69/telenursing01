@@ -73,7 +73,7 @@ export default function CaregiverHomePage() {
                   <StatusBadge status="NORMAL" text={appointmentStatusLabel(appointment.status)} />
                   {appointment.status !== 'COMPLETED' && (
                     <button className="btn-primary btn-large" onClick={() => navigate(ROUTES.PATIENT_PRE_CONSULT_CHECK)}>
-                      <Video size={20} aria-hidden="true" /> ช่วยผู้ป่วยเข้าห้องรอ
+                      <Video size={20} aria-hidden="true" /> เข้าห้องปรึกษาแทนผู้ป่วย
                     </button>
                   )}
                 </div>

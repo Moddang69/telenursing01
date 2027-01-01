@@ -29,7 +29,7 @@ import './VideoStage.css';
  * @param panel        แผงลอย (แบบสอบถาม/แชท) - แสดงในโหมดเต็มจอ (โหมดปกติให้หน้าที่เรียกใช้วางแผงเอง แล้วใช้ onFullscreenChange เพื่อสลับ)
  * @param onFullscreenChange  เรียกเมื่อเข้า/ออกโหมดเต็มจอ (true/false)
  */
-export default function VideoStage({ call, remoteLabel = 'คู่สนทนา', children, controls, panel, onFullscreenChange }) {
+export default function VideoStage({ call, remoteLabel = 'คู่สนทนา', children, controls, panel, onFullscreenChange, remoteCover, remoteSpeaking, remoteMuted }) {
   const { layout, size, setLayout, growSelf, shrinkSelf, canGrow, canShrink } = useVideoLayout();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const stageRef = useRef(null);
@@ -58,9 +58,13 @@ export default function VideoStage({ call, remoteLabel = 'คู่สนทน�
 
   return (
     <div ref={stageRef} className={`vs-stage vs-${layout} vs-size-${size}`}>
-      <div className="vs-tile vs-tile-remote">
+      <div className={`vs-tile vs-tile-remote ${remoteSpeaking ? 'speaking' : ''}`}>
         <div className="vs-video" ref={call.remoteRef} />
+        {remoteCover}
         <span className="vs-label">{remoteLabel}</span>
+        {remoteMuted && (
+          <span className="call-mic-badge"><MicOffIcon size={14} /> ปิดไมค์</span>
+        )}
       </div>
 
       <div className="vs-tile vs-tile-local">

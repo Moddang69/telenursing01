@@ -9,7 +9,9 @@ export function connectSocket() {
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return null;
 
-  if (socket && socket.connected) return socket;
+  // กำลังเชื่อมต่อ/ต่อใหม่อยู่ด้วย token เดิม → ใช้ตัวเดิม (สร้างซ้อนจะทำให้ listener ค้างอยู่กับตัวเก่า)
+  if (socket && (socket.connected || (socket.active && socket.auth?.token === token))) return socket;
+  socket?.disconnect();
 
   socket = io(SOCKET_URL, {
     auth: { token },

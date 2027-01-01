@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../../config/apiClient.js';
 import { DEVICE_CHECK_STATUS } from '../../constants/statuses.js';
 import { requestDeviceStream, stopStream, deviceHint } from '../../utils/deviceCheck.js';
+import videoCallService from '../../services/videoCallService.js';
+import { PrivacyNotice } from '../../components/video/CallScreens.jsx';
 import './PreConsultCheckPage.css';
 import { Camera, Mic, Globe, CheckCircle2, XCircle } from 'lucide-react';
 
@@ -88,6 +90,19 @@ export default function PreConsultCheckPage() {
   const camRef = useRef(null);
   const micRef = useRef(null);
   const mountedRef = useRef(true);
+  const [answered, setAnswered] = useState(false); // นัดนี้กรอกแบบสอบถามแล้ว
+  const [inUse, setInUse] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    videoCallService.findJoinableAppointment().then(async (apt) => {
+      if (!apt || !active) return;
+      setAnswered(!!apt.preConsult?.submittedAt);
+      const res = await videoCallService.callEmit('call:peek', { appointmentId: apt.id });
+      if (active) setInUse(!!res.inUseElsewhere);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const checkDevice = useCallback(async (kind) => {
     const isVideo = kind === 'video';
@@ -165,7 +180,7 @@ export default function PreConsultCheckPage() {
   const goNext = () => {
     stopStream(camRef.current);
     stopStream(micRef.current);
-    navigate('/patient/pre-consult-questionnaire');
+    navigate(answered ? '/patient/waiting-room' : '/patient/pre-consult-questionnaire');
   };
 
   return (
@@ -180,9 +195,12 @@ export default function PreConsultCheckPage() {
         <MicMeter stream={micStream} />
         <DeviceCheckRow label="อินเทอร์เน็ต" icon={Globe} result={internet} onRetry={checkInternet} />
 
+        <PrivacyNotice />
+        {inUse && <p role="alert">ท่านเปิดห้องนี้อยู่ในอีกแท็บหรืออีกเครื่อง เมื่อเข้าห้องจะเลือกสลับมาใช้เครื่องนี้ได้</p>}
+
         <button type="button" className="btn-primary btn-large" disabled={!allReady} onClick={goNext}>
           {allReady
-            ? 'ถัดไป: กรอกแบบสอบถามก่อนพบพยาบาล'
+            ? (answered ? 'กลับเข้าห้องปรึกษา' : 'ถัดไป: กรอกแบบสอบถามก่อนพบพยาบาล')
             : checking
             ? 'กำลังตรวจสอบอุปกรณ์...'
             : 'แก้ไขปัญหาด้านบนแล้วกด “ลองใหม่”'}

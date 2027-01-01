@@ -12,6 +12,9 @@ export const APPOINTMENT_STATUS_LABEL = Object.freeze({
   COMPLETED: 'เสร็จสิ้น',
   CANCELLED: 'ยกเลิก',
   NO_SHOW: 'ไม่มาตามนัด',
+  NOT_SERVED: 'ไม่ได้รับบริการ',
+  PENDING_REVIEW: 'รอยืนยันผล',
+  INCOMPLETE: 'ไม่สมบูรณ์ ต้องนัดใหม่',
   RESCHEDULED: 'เลื่อนนัด',
 });
 

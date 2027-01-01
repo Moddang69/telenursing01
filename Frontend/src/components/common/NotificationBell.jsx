@@ -19,6 +19,10 @@ const ICON = {
   MEDICATION_REMINDER: Pill,
   MEDICATION_MISSED: Pill,
   MEDICATION_CHANGED: Pill,
+  CALL_LATE: Clock,
+  CALL_REVIEWED: ClipboardList,
+  CALL_AUTO_CLOSED: XCircle,
+  CALL_ATTENTION: AlertTriangle,
 };
 
 // "เมื่อสักครู่", "5 นาทีที่แล้ว", "2 ชั่วโมงที่แล้ว", "เมื่อวาน", หรือวันที่
@@ -36,7 +40,7 @@ function timeAgo(value) {
 }
 
 /**
- * NotificationBell — กระดิ่งแจ้งเตือนบน Header (ผู้ป่วย / ผู้ดูแล / พยาบาล)
+ * NotificationBell — กระดิ่งแจ้งเตือนบน Header (ผู้ป่วย / ผู้ดูแล / พยาบาล / Admin)
  * กดเปิดรายการ → กดการแจ้งเตือนเพื่อไปหน้าที่เกี่ยวข้อง (link ที่ Backend กำหนดตามบทบาทของผู้รับ)
  * แสดง toast เมื่อมีการแจ้งเตือนใหม่ขณะเปิดเว็บ ส่วนตอนไม่ได้เปิดเว็บใช้ Web Push (service worker)
  */
@@ -44,7 +48,7 @@ export default function NotificationBell() {
   const { user } = useAuth();
   const { showToast } = useNotification();
   const navigate = useNavigate();
-  const enabled = ['patient', 'caregiver', 'nurse'].includes(user?.role);
+  const enabled = ['patient', 'caregiver', 'nurse', 'admin'].includes(user?.role);
 
   const { items, unreadCount, hasMore, loading, error, loadMore, markRead, markAllRead } = useNotifications({
     enabled,

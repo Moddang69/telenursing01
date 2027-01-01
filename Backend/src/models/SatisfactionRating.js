@@ -46,6 +46,5 @@ const satisfactionRatingSchema = new mongoose.Schema(
 // Index สำหรับ query เร็วขึ้น
 satisfactionRatingSchema.index({ nurseId: 1, createdAt: -1 });
 satisfactionRatingSchema.index({ patientId: 1 });
-satisfactionRatingSchema.index({ appointmentId: 1 });
 
 export default mongoose.model('SatisfactionRating', satisfactionRatingSchema);

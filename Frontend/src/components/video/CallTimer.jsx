@@ -1,55 +1,38 @@
-import React from 'react';
-import { useCallTimer } from '../../hooks/useCallTimer.js';
+import React, { useState } from 'react';
+import { mmss } from './callCopy.js';
 import './CallTimer.css';
 
-const WARNING_SECONDS = 5 * 60; // แถบแจ้งเตือน
-const URGENT_SECONDS = 60; // ตัวนับเวลาเป็นสีส้ม
+/** CallTimer — เวลาคงเหลือ + แถบเตือน 5 นาที (ส้ม) / 1 นาที (แดง) + ปุ่ม +5 นาที (เฉพาะพยาบาล) */
+export default function CallTimer({ live, role, onExtend }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!live || live.remainingMs == null) return null;
 
-/**
- * CallTimer — ตัวนับเวลาคอล + แถบแจ้งเตือน 5 นาทีสุดท้าย + ปุ่มขยายเวลา (เฉพาะพยาบาล)
- * วางเป็น children ของ VideoStage เพื่อให้เห็นในโหมดเต็มจอด้วย
- */
-export default function CallTimer({ appointmentId, role, active, connected }) {
-  const timer = useCallTimer({ appointmentId, active, connected });
-  const { remainingSeconds, extensionCount, maxExtensions } = timer;
-
-  if (remainingSeconds == null) return null;
-
-  const isNurse = role === 'nurse';
-  const timeUp = remainingSeconds === 0;
-  const extensionsLeft = Math.max(0, maxExtensions - extensionCount);
-  const level = timeUp ? 'expired' : remainingSeconds <= URGENT_SECONDS ? 'urgent' : 'normal';
-  const time = `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+  const { remainingMs, extensionCount, maxExtensions, extensionMinutes } = live;
+  const left = maxExtensions - extensionCount;
+  const soon = remainingMs <= 5 * 60000;
+  const level = remainingMs === 0 ? 'expired' : remainingMs <= 60000 ? 'urgent' : soon ? 'soon' : 'normal';
+  const extend = async () => {
+    setBusy(true);
+    const res = await onExtend();
+    setError(res.ok ? '' : res.message);
+    setBusy(false);
+  };
 
   return (
     <div className="call-timer">
-      <div className={`call-timer-clock call-timer-${level}`} role="timer">
-        <span>เวลาคงเหลือ</span> <strong>{time}</strong>
-      </div>
-
-      {!timeUp && remainingSeconds <= WARNING_SECONDS && (
-        <div className="call-timer-banner" role="status">
-          {isNurse ? 'เหลือเวลา 5 นาทีสุดท้าย กรุณาเริ่มสรุปประเด็นสำคัญ' : 'เหลือเวลา 5 นาทีสุดท้ายของการปรึกษา'}
+      <div className="call-timer-clock" role="timer"><span>เวลาคงเหลือ</span> <strong>{mmss(remainingMs)}</strong></div>
+      {soon && (
+        <div className={`call-timer-banner call-timer-${level}`} role="status">
+          {level === 'expired' ? 'ครบเวลาการปรึกษาแล้ว' : level === 'urgent' ? 'เหลือเวลาไม่ถึง 1 นาที' : 'เหลือเวลา 5 นาทีสุดท้าย'}
         </div>
       )}
-
-      {timeUp && (
-        <div className="call-timer-banner" role="status">
-          {isNurse && extensionsLeft === 0
-            ? 'ขยายเวลาครบแล้ว กรุณาสรุปและจบการปรึกษา'
-            : 'ครบเวลาการปรึกษาแล้ว'}
-        </div>
-      )}
-
-      {timeUp && isNurse && extensionsLeft > 0 && (
-        <button type="button" className="call-timer-extend" onClick={timer.extend} disabled={timer.extending}>
-          {`ขยายเวลา +${timer.extensionMinutes} นาที (เหลือ ${extensionsLeft} ครั้ง)`}
+      {role === 'nurse' && soon && left > 0 && (
+        <button type="button" className="call-timer-extend" onClick={extend} disabled={busy}>
+          {`+${extensionMinutes} นาที (เหลือ ${left} ครั้ง)`}
         </button>
       )}
-
-      {timeUp && isNurse && timer.extendError && (
-        <div className="call-timer-banner" role="alert">{timer.extendError}</div>
-      )}
+      {error && <div className="call-timer-banner" role="alert">{error}</div>}
     </div>
   );
 }

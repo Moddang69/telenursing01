@@ -32,6 +32,11 @@ export const env = {
   // AGORA_APP_CERTIFICATE เป็นความลับ ห้ามใส่ใน Frontend หรือ commit ลง git
   AGORA_APP_ID: process.env.AGORA_APP_ID || '',
   AGORA_APP_CERTIFICATE: process.env.AGORA_APP_CERTIFICATE || '',
+  // สำหรับสั่งปิดแชนแนลจาก Server (Agora Console → Developer Toolkit → RESTful API)
+  AGORA_CUSTOMER_ID: process.env.AGORA_CUSTOMER_ID || '',
+  AGORA_CUSTOMER_SECRET: process.env.AGORA_CUSTOMER_SECRET || '',
+  // ไม่ตรวจปิดนัดก่อนเวลานี้ (ISO) — ตั้งเป็นวันเวลา deploy
+  SMART_AUTO_END_FROM: Date.parse(process.env.SMART_AUTO_END_FROM || '') || 0,
   AGORA_TOKEN_TTL_SECONDS: Number(process.env.AGORA_TOKEN_TTL_SECONDS) || 3600,
   // Web Push (แจ้งเตือนแม้ไม่ได้เปิดเว็บ) — ไม่บังคับ: ถ้าไม่ตั้งค่า ระบบยังแจ้งเตือนในแอปได้ตามปกติ แต่จะไม่ส่ง Push
   // สร้างคีย์ด้วย: node src/scripts/generateVapidKeys.js   (VAPID_PRIVATE_KEY เป็นความลับ ห้าม commit)

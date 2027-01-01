@@ -26,6 +26,8 @@ export const LINKS = {
   caregiverHome: '/caregiver/home',
   caregiverMyCare: '/caregiver/my-care',
   nurseAppointments: '/nurse/appointments',
+  nurseHome: '/nurse/home',
+  adminAutoClosed: '/admin/auto-closed-calls',
   nursePatient: (patientId) => `/nurse/patients/${patientId}`,
   patientChat: '/patient/chat',
   caregiverChat: '/caregiver/chat',
@@ -428,3 +430,17 @@ export default {
   notifyChatMessage,
   LINKS,
 };
+// พยาบาลกด "แจ้งเตือนผู้ดูแล" ระหว่างผู้ป่วยหลุดจากสาย — เฉพาะผู้ดูแลที่มีสิทธิ์ดูนัดหมาย
+export async function notifyCallAttention({ patientId, appointmentId, since }) {
+  const circle = await getPatientCircle(patientId, { caregiverPermission: 'viewAppointment' });
+  const sent = await createNotifications(circle.caregiverUserIds.map((userId) => ({
+    userId,
+    type: 'CALL_ATTENTION',
+    title: 'ช่วยติดต่อผู้ป่วยเรื่องวิดีโอคอล',
+    body: `${circle.patientName} หลุดจากการปรึกษา พยาบาลกำลังรออยู่`,
+    link: LINKS.caregiverHome,
+    data: { appointmentId: String(appointmentId) },
+    dedupeKey: `call-attention:${appointmentId}:${since}:${userId}`,
+  })));
+  return sent.length;
+}

@@ -65,6 +65,9 @@ const STATUS_LABEL = {
   COMPLETED: 'เสร็จสิ้น',
   CANCELLED: 'ยกเลิก',
   NO_SHOW: 'ไม่มาตามนัด',
+  NOT_SERVED: 'ไม่ได้รับบริการ',
+  PENDING_REVIEW: 'รอยืนยันผล',
+  INCOMPLETE: 'ไม่สมบูรณ์ ต้องนัดใหม่',
   RESCHEDULED: 'เลื่อนนัด',
 };
 const EDU_STATUS_LABEL = { ASSIGNED: 'ยังไม่เริ่ม', NOT_STARTED: 'ยังไม่เริ่ม', IN_PROGRESS: 'กำลังเรียน', COMPLETED: 'เรียนจบแล้ว' };

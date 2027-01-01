@@ -21,6 +21,10 @@ export const NOTIFICATION_TYPES = [
   'MEDICATION_MISSED', // ยังไม่ได้ยืนยันการกินยาเกินเวลา (ผู้ดูแล)
   'APPOINTMENT_RESCHEDULE_REQUEST', // ผู้ป่วยขอเลื่อนนัด (พยาบาล)
   'APPOINTMENT_RESCHEDULE_HANDLED', // พยาบาลรับทราบ/ดำเนินการคำขอเลื่อนนัดแล้ว (ผู้ป่วย)
+  'CALL_LATE', // เตือนคนที่ยังไม่เข้าห้องวิดีโอคอล
+  'CALL_REVIEWED', // พยาบาลยืนยันผลแล้ว
+  'CALL_AUTO_CLOSED', // ระบบปิดห้องอัตโนมัติ
+  'CALL_ATTENTION', // ผู้ป่วยหลุดจากวิดีโอคอล พยาบาลขอให้ผู้ดูแลช่วยติดต่อ
   'MEDICATION_CHANGED', // พยาบาลเพิ่ม/แก้ไข/หยุดใช้ยา (ผู้ป่วย + ผู้ดูแลที่ดูข้อมูลสุขภาพได้)
 ];
 

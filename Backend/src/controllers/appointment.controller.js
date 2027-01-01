@@ -102,12 +102,15 @@ export const updateAppointmentStatus = asyncHandler(async (req, res) => {
   const current = await Appointment.findOne({ _id: appointmentId, patientId });
   if (!current) throw new ApiError(404, 'ไม่พบข้อมูลการนัดหมาย');
 
+  // นัดที่ระบบปิดอัตโนมัติ เปลี่ยนสถานะย้อนหลังไม่ได้ (ให้สร้างนัดใหม่)
+  if (current.autoClose?.at) throw new ApiError(409, 'นัดหมายนี้ถูกปิดอัตโนมัติแล้ว กรุณาสร้างนัดหมายใหม่');
+
   if (status === 'CANCELLED') {
     if (current.status === 'CANCELLED') {
       // ยกเลิกไปแล้ว (เช่น กดซ้ำ) — ตอบสำเร็จโดยไม่แจ้งเตือนซ้ำ
       return res.status(200).json({ success: true, message: 'นัดหมายนี้ถูกยกเลิกแล้ว', data: current });
     }
-    if (['COMPLETED', 'NO_SHOW', 'IN_CONSULTATION'].includes(current.status)) {
+    if (['COMPLETED', 'NO_SHOW', 'NOT_SERVED', 'PENDING_REVIEW', 'INCOMPLETE', 'IN_CONSULTATION'].includes(current.status)) {
       throw new ApiError(409, 'ไม่สามารถยกเลิกนัดหมายที่เสร็จสิ้นแล้วหรือกำลังให้คำปรึกษาอยู่ได้');
     }
   }
@@ -216,7 +219,7 @@ export const handleRescheduleRequest = asyncHandler(async (req, res) => {
 // POST /api/appointments/:patientId/:appointmentId/pre-consult
 // (Patient กรอกก่อนเข้ารับคำปรึกษา — Embedded Document ตาม Phase 3.2 #7)
 export const submitPreConsult = asyncHandler(async (req, res) => {
-  const { appointmentId } = req.params;
+  const { patientId, appointmentId } = req.params;
   const {
     location,
     gpsCoordinates,
@@ -229,8 +232,8 @@ export const submitPreConsult = asyncHandler(async (req, res) => {
     hospitalizedLastMonth,
   } = req.body;
 
-  const appointment = await Appointment.findByIdAndUpdate(
-    appointmentId,
+  const appointment = await Appointment.findOneAndUpdate(
+    { _id: appointmentId, patientId },
     {
       $set: {
         preConsult: {

@@ -54,4 +54,5 @@ export const ROUTES = Object.freeze({
   ADMIN_DATA_REQUESTS: '/admin/data-requests',
   ADMIN_CAREGIVER_LINKS: '/admin/caregiver-links',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
+  ADMIN_AUTO_CLOSED_CALLS: '/admin/auto-closed-calls',
 });

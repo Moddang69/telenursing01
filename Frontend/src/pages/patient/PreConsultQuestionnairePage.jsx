@@ -138,7 +138,7 @@ export default function PreConsultQuestionnairePage() {
         symptoms: form.symptoms,
         otherSymptom: form.symptoms.includes('other') ? form.otherSymptom.trim() : '',
         hospitalizedLastMonth: form.hospitalizedLastMonth,
-      });
+      }, apt.patientId?._id || apt.patientId);
 
       navigate('/patient/waiting-room', { state: { questionnaire: form } });
     } catch (err) {

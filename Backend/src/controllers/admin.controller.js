@@ -1,7 +1,7 @@
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
-import { User, Patient, Nurse, Caregiver, CaregiverLink, AuditLog, CareTeam, DataRequest } from '../models/index.js';
+import { User, Patient, Nurse, Caregiver, CaregiverLink, AuditLog, CareTeam, DataRequest, Appointment } from '../models/index.js';
 import careTeamService from '../services/careTeam.service.js';
 import { purgeUserAccount } from '../services/accountPurge.service.js';
 import { notifyNurseApproved } from '../services/accountNotification.service.js';
@@ -328,3 +328,14 @@ export default {
   deleteCaregiver,
   getAuditLogs,
 };
+
+// GET /api/admin/auto-closed-calls — ห้องวิดีโอคอลที่ระบบปิดอัตโนมัติ
+export const listAutoClosedCalls = asyncHandler(async (req, res) => {
+  const list = await Appointment.find({ 'autoClose.at': { $ne: null } })
+    .sort({ 'autoClose.at': -1 })
+    .limit(200)
+    .select('patientId nurseId dueDateTime status autoClose')
+    .populate('patientId', 'firstName lastName hn')
+    .populate('nurseId', 'firstName lastName');
+  res.status(200).json({ success: true, data: list });
+});

@@ -176,6 +176,11 @@ export const adminService = {
   },
 
   // ---------- Audit Log ----------
+  async getAutoClosedCalls() {
+    const res = await apiClient.get('/admin/auto-closed-calls');
+    return res.data || [];
+  },
+
   async getAuditLogs(params = {}) {
     const res = await apiClient.get('/admin/audit-logs', { params });
     return (res.data || []).map(normalizeAuditLog);

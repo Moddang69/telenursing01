@@ -6,8 +6,7 @@ import { getSocket } from '../config/socketClient.js';
  * รวม REST (Metadata + ขอ Agora Token) + Socket.io (สถานะห้อง/แชท/จบสาย) เข้าด้วยกัน
  *
  * หมายเหตุ: ภาพ/เสียงวิดีโอคอลใช้ Agora RTC (ดู hooks/useAgoraCall.js)
- * Socket.io ยังใช้สำหรับ join-room, connection-state-change, end-call และแชท
- * ส่วน offer/answer/ice-candidate (WebRTC signaling เดิม) ไม่ได้ใช้แล้ว แต่คงฟังก์ชันไว้เพื่อไม่ให้โค้ดอื่นพัง
+ * Socket.io ใช้สำหรับคำสั่งห้องปรึกษา (call:*) และแชท
  */
 
 const SESSION_KEY = 'telenursing_session';
@@ -15,7 +14,8 @@ const SESSION_KEY = 'telenursing_session';
 // สถานะนัดหมายที่ยังเข้าห้องวิดีโอได้
 const JOINABLE_STATUSES = ['SCHEDULED', 'WAITING', 'PATIENT_JOINED', 'NURSE_JOINED', 'IN_CONSULTATION'];
 // เผื่อเวลาให้เข้าห้องได้หลังเวลานัด (นาที)
-const JOIN_GRACE_MINUTES = 10;
+const JOIN_GRACE_MINUTES = 20; // ผู้ป่วยมาสายได้ 20 นาที (ตรงกับ Backend)
+const REJOIN_LOOKBACK_MS = 3 * 60 * 60 * 1000;
 
 const entityId = (ref) => (ref && typeof ref === 'object' ? ref._id : ref);
 
@@ -27,11 +27,26 @@ const entityId = (ref) => (ref && typeof ref === 'object' ? ref._id : ref);
  */
 export async function findJoinableAppointment(targetPatientId) {
   const me = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}');
-  const patientId = targetPatientId || me.roleRefId;
+  const patientId = targetPatientId || (await getCallPatientId());
   if (!patientId) return null;
 
   const res = await apiClient.get(`/appointments/${patientId}`);
   const earliest = Date.now() - JOIN_GRACE_MINUTES * 60 * 1000;
+
+  const mine = (a) => me.role !== 'nurse' || String(entityId(a.nurseId)) === String(me.roleRefId);
+  const recent = (res.data || [])
+    .filter((a) => JOINABLE_STATUSES.includes(a.status) && mine(a))
+    .filter((a) => {
+      const due = new Date(a.dueDateTime).getTime();
+      return due < earliest && due > Date.now() - REJOIN_LOOKBACK_MS;
+    })
+    .sort((a, b) => new Date(b.dueDateTime) - new Date(a.dueDateTime))
+    .slice(0, 3);
+  for (const a of recent) {
+    const session = await getSession(a._id).catch(() => null);
+    // คุยค้างอยู่ หรือผู้ป่วยเคยเข้าห้องแล้วและยังไม่ถูกปิด
+    if ((session?.connectedAt || session?.presence?.patient?.joinedAt) && session.status !== 'ENDED') return { ...a, id: a._id };
+  }
 
   let list = (res.data || []).filter(
     (a) => JOINABLE_STATUSES.includes(a.status) && new Date(a.dueDateTime).getTime() >= earliest
@@ -42,6 +57,25 @@ export async function findJoinableAppointment(targetPatientId) {
   list.sort((a, b) => new Date(a.dueDateTime) - new Date(b.dueDateTime));
 
   return list[0] ? { ...list[0], id: list[0]._id } : null;
+}
+
+// ฝั่งผู้ป่วยของการคอล: ผู้ป่วยเอง หรือผู้ป่วยที่ผู้ดูแลมีสิทธิ์เข้าคอลแทน
+export async function getCallPatientId() {
+  const me = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}');
+  if (me.role !== 'caregiver') return me.roleRefId;
+  const res = await apiClient.get(`/caregivers/${me.roleRefId}/links`);
+  const link = (res.data || []).find((l) => l.status === 'ACTIVE');
+  if (!link) throw new Error('ยังไม่ได้เชื่อมโยงกับผู้ป่วย');
+  return entityId(link.patientId);
+}
+
+// นัดล่าสุดที่ระบบปิดอัตโนมัติใน 24 ชั่วโมง — ใช้แสดงหน้าสรุปหลัง Refresh
+export async function findRecentAutoClosed(targetPatientId) {
+  const patientId = targetPatientId || (await getCallPatientId());
+  const res = await apiClient.get(`/appointments/${patientId}`);
+  return (res.data || [])
+    .filter((a) => a.autoClose?.at && Date.now() - new Date(a.autoClose.at).getTime() < 24 * 60 * 60 * 1000)
+    .sort((a, b) => new Date(b.autoClose.at) - new Date(a.autoClose.at))[0] || null;
 }
 
 export async function createOrGetSession(appointmentId) {
@@ -61,86 +95,19 @@ export async function getAgoraToken(appointmentId) {
   return res.data;
 }
 
-export function joinRoom(appointmentId) {
+// ส่งคำสั่งห้องปรึกษาและรอคำตอบ — คืน { ok, code?, message?, snapshot? }
+export function callEmit(event, payload) {
   const socket = getSocket();
-  if (!socket) throw new Error('Socket ยังไม่เชื่อมต่อ กรุณา login ใหม่');
-  socket.emit('join-room', { appointmentId });
-}
-
-export function sendConnectionState(appointmentId, state) {
-  getSocket()?.emit('connection-state-change', { appointmentId, state });
-}
-
-// คืน Promise<{ ok, completed } | null> — completed=false หมายถึงแค่ออกจากห้อง (คู่สนทนายังไม่เคยเชื่อมต่อ) เข้าร่วมใหม่ได้
-// null = ไม่ได้รับคำตอบจากเซิร์ฟเวอร์ภายใน 4 วินาที (ผู้เรียกใช้ค่าที่ client รู้เอง)
-export function endCall(appointmentId, consultationNote, wasConnected = false) {
-  const socket = getSocket();
-  if (!socket) return Promise.resolve(null);
+  if (!socket?.connected) return Promise.resolve({ ok: false, code: 'OFFLINE', message: 'ขณะนี้ไม่ได้เชื่อมต่ออินเทอร์เน็ต' });
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), 4000);
-    socket.emit('end-call', { appointmentId, consultationNote, wasConnected }, (res) => {
-      clearTimeout(timer);
-      resolve(res || null);
-    });
+    socket.timeout(5000).emit(event, payload, (err, res) =>
+      resolve(err || !res ? { ok: false, code: 'TIMEOUT', message: 'เซิร์ฟเวอร์ไม่ตอบ กรุณาลองใหม่' } : res));
   });
-}
-
-export function subscribePeerHungUp(cb) {
-  const socket = getSocket();
-  if (!socket) return () => {};
-  socket.on('peer-hung-up', cb);
-  return () => socket.off('peer-hung-up', cb);
 }
 
 export async function getSession(appointmentId) {
   const res = await apiClient.get(`/video-sessions/${appointmentId}`);
   return res.data;
-}
-
-// สมัครรับ call-ended แล้วคืนฟังก์ชันยกเลิก (ไม่ไปลบ listener ของที่อื่น)
-export function subscribeCallEnded(cb) {
-  const socket = getSocket();
-  if (!socket) return () => {};
-  socket.on('call-ended', cb);
-  return () => socket.off('call-ended', cb);
-}
-
-// ---------- เวลาคอล / ขยายเวลา ----------
-export function subscribeCallTimer(cb) {
-  const socket = getSocket();
-  if (!socket) return () => {};
-  socket.on('call-timer', cb);
-  return () => socket.off('call-timer', cb);
-}
-
-// คืน Promise<{ ok, timer?, message? } | null> — null = ไม่ได้รับคำตอบภายใน 4 วินาที
-function emitWithAck(event, payload) {
-  const socket = getSocket();
-  if (!socket?.connected) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), 4000);
-    socket.emit(event, payload, (res) => {
-      clearTimeout(timer);
-      resolve(res || null);
-    });
-  });
-}
-
-export function syncCallTimer(appointmentId) {
-  return emitWithAck('sync-call-timer', { appointmentId });
-}
-
-export function extendCall(appointmentId) {
-  return emitWithAck('extend-call', { appointmentId });
-}
-
-export function leaveRoom(appointmentId) {
-  getSocket()?.emit('leave-room', { appointmentId });
-}
-
-// พยาบาลปิดการปรึกษาเอง (ผู้ป่วยไม่กลับมา) — คืน { ok, message? } หรือ null ถ้าเซิร์ฟเวอร์ไม่ตอบ
-export function closeConsultation(appointmentId, consultationNote) {
-  return emitWithAck('close-consultation', { appointmentId, consultationNote });
 }
 
 // นัดที่เคยคุยกันแล้วแต่ยังไม่ปิด (รวมที่เลยช่วงเข้าห้อง 10 นาทีแล้ว) — ให้พยาบาลยังปิดได้
@@ -155,20 +122,11 @@ export async function findUnclosedAppointment(patientId) {
     .slice(0, 5);
   for (const a of candidates) {
     const session = await getSession(a._id).catch(() => null);
-    if (session?.connectedAt && session.state !== 'CALL_ENDED') return { ...a, id: a._id };
+    if (session?.connectedAt && session.status !== 'ENDED') return { ...a, id: a._id };
   }
   return null;
 }
 
-export function removeAllListeners() {
-  const socket = getSocket();
-  if (!socket) return;
-  ['peer-joined', 'offer', 'answer', 'ice-candidate', 'call-ended', 'peer-disconnected'].forEach((e) =>
-    socket.off(e)
-  );
-}
-
 export default {
-  findJoinableAppointment, createOrGetSession, endSession, getAgoraToken, joinRoom, sendConnectionState,
-  endCall, subscribeCallEnded, subscribePeerHungUp, getSession, leaveRoom, closeConsultation, findUnclosedAppointment, subscribeCallTimer, syncCallTimer, extendCall, removeAllListeners,
+  findJoinableAppointment, findUnclosedAppointment, createOrGetSession, endSession, getAgoraToken, getSession, callEmit, getCallPatientId, findRecentAutoClosed,
 };

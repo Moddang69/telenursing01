@@ -13,6 +13,7 @@ import {
   setCaregiverStatus,
   deleteCaregiver,
   getAuditLogs,
+  listAutoClosedCalls,
 } from '../controllers/admin.controller.js';
 import {
   getPatientCaregiverLinks,
@@ -55,5 +56,6 @@ router.patch('/caregivers/:caregiverId/status', caregiverStatusValidator, valida
 router.delete('/caregivers/:caregiverId', caregiverIdParamValidator, validateRequest, deleteCaregiver);
 
 router.get('/audit-logs', getAuditLogs);
+router.get('/auto-closed-calls', listAutoClosedCalls);
 
 export default router;

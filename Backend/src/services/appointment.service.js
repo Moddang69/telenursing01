@@ -11,7 +11,7 @@ export async function checkDoubleBooking({ nurseId, date, time, excludeAppointme
     nurseId,
     date: new Date(date),
     time,
-    status: { $nin: ['CANCELLED', 'COMPLETED', 'NO_SHOW', 'RESCHEDULED'] },
+    status: { $nin: ['CANCELLED', 'COMPLETED', 'NO_SHOW', 'NOT_SERVED', 'PENDING_REVIEW', 'INCOMPLETE', 'RESCHEDULED'] },
   };
   if (excludeAppointmentId) filter._id = { $ne: excludeAppointmentId };
 

@@ -66,9 +66,21 @@ const appointmentSchema = new mongoose.Schema(
         'COMPLETED',
         'CANCELLED',
         'NO_SHOW',
+        'PENDING_REVIEW', // ผู้ป่วยหลุด รอพยาบาลยืนยันผล
+        'INCOMPLETE', // พยาบาลยืนยันว่าไม่สมบูรณ์ ต้องนัดใหม่
+        'NOT_SERVED', // ระบบปิดห้องเพราะฝั่งพยาบาลไม่อยู่ (ตั้งโดยระบบเท่านั้น)
         'RESCHEDULED',
       ],
       default: 'SCHEDULED',
+    },
+    // ตั้งเมื่อระบบปิดห้องอัตโนมัติ (ใช้แสดงผลและรายงานของ Admin)
+    autoClose: { reason: { type: String }, at: { type: Date } },
+    // ผลที่พยาบาลยืนยันหลังผู้ป่วยหลุด
+    review: {
+      outcome: { type: String, enum: ['COMPLETED', 'INCOMPLETE'] },
+      note: { type: String, maxlength: 1000 },
+      at: { type: Date },
+      byUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     },
     preConsult: { type: preConsultSchema, default: null },
     rescheduleRequest: { type: rescheduleRequestSchema, default: null },
@@ -79,6 +91,7 @@ const appointmentSchema = new mongoose.Schema(
 appointmentSchema.index({ nurseId: 1, dueDateTime: 1 });
 appointmentSchema.index({ patientId: 1, dueDateTime: -1 });
 appointmentSchema.index({ status: 1 });
+appointmentSchema.index({ 'autoClose.at': -1 });
 appointmentSchema.index({ dueDateTime: 1 }); // Retention purge
 
 export default mongoose.model('Appointment', appointmentSchema);
