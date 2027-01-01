@@ -178,3 +178,13 @@
     left: 20px;
   }
 }
+
+/* Shared slide-in animation for side chat/info panels */
+@keyframes vc-slide-in {
+  from { transform: translateX(100%); opacity: 0.3; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes vc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -1,6 +1,6 @@
 /* src/pages/nurse/NurseVideoConsultationPage.css */
 .nurse-video-page { display: flex; min-height: 100vh; }
-.nurse-video-main { flex: 1; position: relative; min-width: 0; background: #0d1f17; color: #fff; display: flex; flex-direction: column; }
+.nurse-video-main { flex: 1; position: relative; min-width: 0; background: #0d1f17; color: #fff; display: flex; flex-direction: column; transition: flex 0.25s ease; }
 .video-status-bar-nurse { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); background: rgba(0,0,0,0.3); }
 .video-mock-note { font-size: var(--font-size-xs); color: #ffb703; }
 
@@ -95,7 +95,8 @@
 .nurse-video-docked .nurse-video-panel-body .chat-panel { height: min(420px, 50vh); }
 @media (min-width: 1024px) {
   .nurse-video-page { flex-direction: row; }
-  .nurse-video-docked { width: 420px; max-height: none; height: calc(100vh - var(--header-height)); position: sticky; top: var(--header-height); border-top: none; border-left: 3px solid var(--color-primary); }
+  .nurse-video-main { flex: 1; min-width: 0; }
+  .nurse-video-docked { flex: 0 0 30%; max-width: 420px; min-width: 280px; max-height: none; height: calc(100vh - var(--header-height)); position: sticky; top: var(--header-height); border-top: none; border-left: 3px solid var(--color-primary); animation: vc-slide-in 0.25s ease; }
   .nurse-video-docked .nurse-video-panel-content { height: 100%; }
 }
 @media (max-width: 1023px) { .nurse-video-page { flex-direction: column; } }

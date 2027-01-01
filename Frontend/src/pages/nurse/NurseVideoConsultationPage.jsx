@@ -202,7 +202,7 @@ export default function NurseVideoConsultationPage() {
   const panelContent = panel && (
     <div className="nurse-video-panel-content">
       <div className="nurse-video-panel-head">
-        <span>{panel === 'info' ? INFO_TITLE : <><MessageCircle size={18} aria-hidden="true" /> แชทกับผู้ป่วย</>}</span>
+        <span>{panel === 'info' ? INFO_TITLE : <><MessageCircle size={18} aria-hidden="true" /> แชทในการปรึกษา</>}</span>
         <button
           type="button"
           className="nurse-video-panel-close"
@@ -367,7 +367,7 @@ export default function NurseVideoConsultationPage() {
 
       {/* โหมดปกติ (ไม่เต็มจอ): แผงแบบสอบถาม/บันทึก/แชท อยู่ด้านข้าง (จอกว้าง) หรือใต้วิดีโอ (จอแคบ) */}
       {!isFullscreen && panelContent && (
-        <aside className="nurse-video-docked" aria-label={panel === 'info' ? INFO_TITLE : 'แชทกับผู้ป่วย'}>
+        <aside className="nurse-video-docked" aria-label={panel === 'info' ? INFO_TITLE : 'แชทในการปรึกษา'}>
           {panelContent}
         </aside>
       )}

@@ -1,6 +1,6 @@
 /* สถานะหน้าจอวิดีโอคอล — ตัวอักษรใหญ่ ปุ่มสูงอย่างน้อย 48px สำหรับผู้สูงอายุ */
 .call-cover { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 48px 16px 80px; overflow: auto; background: #26322d; color: #fff; text-align: center; }
-.call-cover-title { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 30ch; font-size: var(--font-size-lg, 1.125rem); }
+.call-cover-title { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 45ch; font-size: var(--font-size-lg, 1.125rem); }
 .call-cover svg, .call-net svg { flex-shrink: 0; }
 .call-cover-clock { font-size: 2rem; font-variant-numeric: tabular-nums; }
 .call-cover button, .call-followup button, .call-followup a { min-height: 48px; }

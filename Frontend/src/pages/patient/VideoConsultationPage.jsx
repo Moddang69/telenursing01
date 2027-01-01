@@ -289,7 +289,7 @@ export default function VideoConsultationPage() {
   const chatPanel = showChat && (
     <div className="patient-chat-panel">
       <div className="patient-chat-head">
-        <span><MessageCircle size={18} aria-hidden="true" /> แชทกับพยาบาล</span>
+        <span><MessageCircle size={18} aria-hidden="true" /> แชทในการปรึกษา</span>
         <button type="button" className="patient-chat-close" aria-label="ปิดแชท" onClick={() => setShowChat(false)}><X size={20} aria-hidden="true" /></button>
       </div>
       <ChatPanel patientId={patientId} currentRole={isCaregiver ? 'caregiver' : 'patient'} />
@@ -302,34 +302,40 @@ export default function VideoConsultationPage() {
       <div className="video-status-bar">{view.title}</div>
       <NetworkBanner net={call.net} reconnecting={call.reconnecting} cameraOn={call.cameraOn} onAudioOnly={call.toggleCamera} />
 
-      <VideoStage
-        call={call}
-        remoteLabel="พยาบาล"
-        controls={videoControls}
-        panel={chatPanel || null}
-        onFullscreenChange={setIsFullscreen}
-        remoteSpeaking={call.remote.speaking}
-        remoteMuted={view.kind === 'live' && !call.remote.audio}
-        remoteCover={
-          <PeerCover view={view} live={live} role="patient" speaking={call.remote.speaking} onChat={() => setShowChat(true)}>
-            {view.kind === 'graceOver' && (
-              <button className="btn-primary" onClick={() => navigate(home)}>กลับหน้าแรก</button>
-            )}
-            {view.kind === 'waiting' && !live.everConnected && !isCaregiver && canRequestReschedule && (
-              <button className="btn-secondary" onClick={() => navigate(home)}>ไปหน้าหลักเพื่อขอเลื่อนนัด</button>
-            )}
-          </PeerCover>
-        }
-      >
-        {(call.error || session.error) && (
-          <div className="agora-warning" role="alert"><AlertTriangle size={18} aria-hidden="true" /> {call.error || session.error}</div>
-        )}
-        {call.mediaWarning && <div className="agora-warning">{call.mediaWarning}</div>}
-        <MutedHint show={call.speakingWhileMuted} onUnmute={call.toggleMic} />
-        <CallTimer live={live} role="patient" />
-      </VideoStage>
+      <div className="video-content">
+        <VideoStage
+          call={call}
+          remoteLabel="พยาบาล"
+          controls={videoControls}
+          panel={chatPanel || null}
+          onFullscreenChange={setIsFullscreen}
+          remoteSpeaking={call.remote.speaking}
+          remoteMuted={view.kind === 'live' && !call.remote.audio}
+          remoteCover={
+            <PeerCover view={view} live={live} role="patient" speaking={call.remote.speaking} onChat={() => setShowChat(true)}>
+              {view.kind === 'graceOver' && (
+                <button className="btn-primary" onClick={() => navigate(home)}>กลับหน้าแรก</button>
+              )}
+              {view.kind === 'waiting' && !live.everConnected && !isCaregiver && canRequestReschedule && (
+                <button className="btn-secondary" onClick={() => navigate(home)}>ไปหน้าหลักเพื่อขอเลื่อนนัด</button>
+              )}
+            </PeerCover>
+          }
+        >
+          {(call.error || session.error) && (
+            <div className="agora-warning" role="alert"><AlertTriangle size={18} aria-hidden="true" /> {call.error || session.error}</div>
+          )}
+          {call.mediaWarning && <div className="agora-warning">{call.mediaWarning}</div>}
+          <MutedHint show={call.speakingWhileMuted} onUnmute={call.toggleMic} />
+          <CallTimer live={live} role="patient" />
+        </VideoStage>
 
-      {showChat && !isFullscreen && <div className="video-chat-overlay">{chatPanel}</div>}
+        {showChat && !isFullscreen && (
+          <aside className="video-side-chat" aria-label="แชทในการปรึกษา">
+            {chatPanel}
+          </aside>
+        )}
+      </div>
 
       <div className="video-controls">
         {videoControls}
